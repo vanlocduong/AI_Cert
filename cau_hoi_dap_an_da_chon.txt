@@ -1,0 +1,161 @@
+1. What is a limitation of content exclusions?
+Đáp án đã chọn: B. Content exclusions can be worked around as it is only available for Git repositories.
+
+2. When using GitHub Copilot Chat to generate boilerplate code for various test types, how can you guide the AI to follow the testing standards of your company?
+Đáp án đã chọn: B. By using specific prompt examples in your chat request.
+
+3. What is the primary purpose of organization audit logs in GitHub Copilot?
+Đáp án đã chọn: A. To monitor administrator activities and actions within the organization.
+
+4. Which Microsoft ethical AI principle is aimed at ensuring AI systems treat all people equally?
+Đáp án đã chọn: A. Fairness.
+
+5. What two options navigate to configure duplicate detection?
+Đáp án đã chọn: A. Enterprise settings → Copilot → Policies; C. Organization settings → Copilot → Policies.
+
+6. When crafting prompts for GitHub Copilot, what is a recommended strategy to enhance the relevance of the generated code?
+Đáp án đã chọn: B. Provide examples of expected input and output within the prompt.
+
+7. When using an IDE with a supported GitHub Copilot plugin, which two Chat features can be accessed from within the IDE?
+Đáp án đã chọn: B. Generate unit tests; D. Explain code and suggest improvements.
+
+8. How does GitHub Copilot suggest code optimizations for improved performance?
+Đáp án đã chọn: A. By analyzing the codebase and suggesting more efficient algorithms or data structures.
+
+9. What specific function does the `/fix` slash command perform?
+Đáp án đã chọn: D. Proposes changes for detected issues, suggesting corrections for syntax errors and programming mistakes.
+
+10. How can GitHub Copilot assist developers during the requirements analysis phase of the Software Development Life Cycle (SDLC)?
+Đáp án đã chọn: D. By providing templates and code snippets that help in documenting requirements.
+
+11. What do you check when GitHub Copilot content exclusions are not working?
+Đáp án đã chọn: B. If the user is in an organization that has content exclusions configured; C. If the content exclusion settings changed in the last 30 minutes or before that.
+
+12. Which of the following GitHub Copilot related activities can be tracked using the organization audit logs?
+Đáp án đã chọn: C. Changes to content exclusion settings.
+
+13. What is the correct way to exclude specific files from being used by GitHub Copilot during code suggestions?
+Đáp án đã chọn: A. Use the GitHub Copilot settings in the user interface to exclude files.
+
+14. Which of the following is the correct way to access the audit log events for GitHub Copilot?
+Đáp án đã chọn: A. Use the Audit log section in the organization's GitHub settings.
+
+15. How does GitHub Copilot typically handle code suggestions that involve deprecated features or syntax of programming languages?
+Đáp án đã chọn: C. GitHub Copilot may suggest deprecated syntax or features if they are present in its training data.
+
+16. What GitHub Copilot feature can be configured at the organization level to prevent GitHub Copilot suggesting publicly available code snippets?
+Đáp án đã chọn: B. GitHub Copilot duplication detection filter.
+
+17. Which of the following does GitHub Copilot's LLM derive context from when producing a response?
+Đáp án đã chọn: D. Neighboring or related files within a project.
+
+18. What is the main purpose of the duplication detection filter in GitHub Copilot?
+Đáp án đã chọn: D. To detect and block suggestions that match public code snippets on GitHub if they contain about 150 characters.
+
+19. What is zero-shot prompting?
+Đáp án đã chọn: E. Only giving GitHub Copilot a question as a prompt and no examples.
+
+20. How long does GitHub retain Copilot data for Business and Enterprise?
+Đáp án đã chọn: A. Prompts and Suggestions: Not retained; C. User Engagement Data: Kept for Two Years.
+
+21. How can GitHub Copilot facilitate a smoother learning experience when diving into a new programming language?
+Đáp án đã chọn: A. GitHub Copilot Chat can provide guidance and support for common coding tasks and challenges in the targeted programming language; B. GitHub Copilot can convert comments into code to grasp the syntax and nuances of a new programming language.
+
+22. How can GitHub Copilot assist in maintaining consistency across your tests?
+Đáp án đã chọn: B. By identifying a pattern in the way you write tests and suggesting similar patterns for future tests.
+
+23. How can users provide feedback about GitHub Copilot Chat using their IDE?
+Đáp án đã chọn: D. Through the "Share Feedback" button in the Copilot Chat panel.
+
+24. How can the insights gained from the metrics API be used to improve the development process in conjunction with GitHub Copilot?
+Đáp án đã chọn: C. Insights on the types of coding languages where GitHub Copilot is most helpful.
+
+25. What are two effects of content exclusions?
+Đáp án đã chọn: B. The excluded content is no longer used while debugging the code; C. GitHub Copilot suggestions are no longer available in the excluded files.
+
+26. Which two REST API endpoints are used to modify details about a GitHub Copilot subscription?
+Đáp án đã chọn: D. Add teams to the Copilot subscription for an organization; E. Remove teams from the Copilot subscription for an organization.
+
+27. How does GitHub Copilot assist developers in minimizing context switching?
+Đáp án đã chọn: C. GitHub Copilot allows developers to stay in their IDE.
+
+28. How can the concept of fairness be integrated into the process of operating an AI tool?
+Đáp án đã chọn: B. Regularly monitoring the AI tool's performance will ensure fairness in its outputs.
+
+29. How does GitHub Copilot identify matching code and ensure that public code is appropriately handled or blocked?
+Đáp án đã chọn: C. Filtering out suggestions that match code from public repositories; D. Implementing safeguards to detect and avoid suggesting verbatim snippets from public code.
+
+30. Why might a Generative AI (Gen AI) tool create inaccurate outputs?
+Đáp án đã chọn: C. The training data might contain biases or inconsistencies.
+
+31. A social media manager wants to use AI to filter content. How can they promote transparency in the platform's AI operations?
+Đáp án đã chọn: B. By providing clear explanations about the types of content the AI is designed to filter.
+
+32. What is one of the recommended practices when using GitHub Copilot Chat to enhance code quality?
+Đáp án đã chọn: A. Regularly review and refactor the code suggested by Copilot.
+
+33. What are two different ways to give context to GitHub Copilot to get more precise responses?
+Đáp án đã chọn: C. Utilize chat variables like #file and #editor to anchor the conversation within the specific context of the files or editors in use; D. Engage with chat participants such as @workspace to incorporate collaborative context into the responses.
+
+34. A team is using GitHub Copilot Individual in their daily development activities. They need to exclude specific files from being used to inform code completion suggestions. How can they achieve this?
+Đáp án đã chọn: C. Upgrade to Copilot Business.
+
+35. Which of the following describes role prompting?
+Đáp án đã chọn: B. Describing in your prompt what your role is to get a better suggestion.
+
+36. How can you get multiple suggestions from GitHub Copilot?
+Đáp án đã chọn: D. By opening the completions panel in your editor.
+
+37. What can be done during AI development to minimize bias?
+Đáp án đã chọn: D. Use diverse data, fairness metrics, and human oversight.
+
+38. When using GitHub Copilot Chat to generate unit tests, which slash command would you use?
+Đáp án đã chọn: C. /generate-tests.
+
+39. How does GitHub Copilot assist in code reviews during the pull request process?
+Đáp án đã chọn: A. It generates a prose summary and a bulleted list of key changes for pull requests; C. It can answer questions about the changeset of the pull request.
+
+40. Which of the following GitHub Copilot related activities can be tracked using the organization audit logs?
+Đáp án đã chọn: C. Changes to content exclusion settings.
+
+41. You are working in an interactive GitHub Copilot CLI session. You have a file named src/app.js. The file contains code that causes an error. You need to ensure that GitHub Copilot corrects the code and uses the content of src/app.js as context. How should you complete the prompt?
+Đáp án đã chọn: Optimize the code in: src/app.js.
+
+42. Identify two use cases where GitHub Copilot Chat is most effective.
+Đáp án đã chọn: A. Creation of a unit test scenario for newly developed Python code; C. Explain a legacy COBOL code and translate the code to another language like C#.
+
+43. What is the impact of the "Fill-In-the-Middle" (FIM) technique on GitHub Copilot's code suggestions?
+Đáp án đã chọn: B. Improves suggestions by considering both the prefix and suffix of the code, filling in the middle part more accurately.
+
+44. You have a GitHub Copilot subscription. You need to start an interactive GitHub Copilot CLI session from the root folder of a project. If you are NOT authenticated, GitHub Copilot must prompt you to sign in. Which four actions should you perform in sequence?
+Đáp án đã chọn: 1. Run copilot. 2. Confirm folder trust. 3. Run /login. 4. Open a browser-based GitHub sign-in flow.
+
+45. How long does it take content exclusion to add or be updated?
+Đáp án đã chọn: C. Up to 30 minutes.
+
+46. Select a strategy to increase the performance of GitHub Copilot Chat.
+Đáp án đã chọn: C. Apply prompt engineering techniques to be more specific.
+
+47. What role does chat history play in GitHub Copilot's code suggestions?
+Đáp án đã chọn: A. Chat history provides context to GitHub Copilot, improving the relevance and accuracy of its code suggestions.
+
+48. What caution should developers exercise when using GitHub Copilot for assistance with mathematical computations?
+Đáp án đã chọn: B. GitHub Copilot's reliance on pattern-based responses without verifying computation accuracy.
+
+49. What two methods can a developer use to generate sample data with GitHub Copilot?
+Đáp án đã chọn: B. Leveraging GitHub Copilot's suggestions to create data based on API documentation in the repository; C. Utilizing GitHub Copilot's ability to create fictitious information from patterns in training data.
+
+50. What two kind of insights can the GitHub Copilot usage metrics API provide to help evaluate the effectiveness of GitHub Copilot?
+Đáp án đã chọn: A. The API can track the number of code suggestions accepted and used in the organization; D. The API can provide Copilot Chat specific suggestions acceptance metrics.
+
+51. Which of the following steps correctly demonstrates how to establish an organization-wide policy for GitHub Copilot to restrict its use to certain repositories?
+Đáp án đã chọn: D. Configure the policies in the organization settings.
+
+52. Where can you validate if GitHub Copilot is not returning suggestions because of content exclusion?
+Đáp án đã chọn: A. The GitHub Copilot icon in the status bar of the editor will display a message.
+
+53. What is few-shot prompting?
+Đáp án đã chọn: A. Telling GitHub Copilot about the mechanism you want it to use and how to incorporate that into the response.
+
+54. Identify two steps involved in the life cycle of a GitHub Copilot code suggestion.
+Đáp án đã chọn: A. Capturing the user's context; D. Generate suggestions.
