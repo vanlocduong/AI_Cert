@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Copilot - Ôn thi</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warning: #f59e0b;
+      --border: #374151;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, var(--bg), #111827 70%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .hero {
+      background: rgba(17,24,39,0.9);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+      margin-bottom: 20px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 28px; }
+    .hero p { margin: 0; color: var(--muted); }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0 20px;
+    }
+    .toolbar input, .toolbar button {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 15px;
+    }
+    .toolbar input {
+      flex: 1; min-width: 240px; background: var(--panel-2); color: var(--text);
+    }
+    .toolbar button {
+      background: var(--accent); color: #06202b; cursor: pointer; font-weight: 700; border: none;
+    }
+    .toolbar button.secondary {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+    }
+    .stats {
+      display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 14px; margin-bottom: 16px;
+    }
+    .card {
+      background: rgba(17,24,39,0.95);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px;
+    }
+    .badge {
+      display: inline-block; padding: 6px 10px; border-radius: 999px; background: rgba(56,189,248,0.18); color: var(--accent); font-weight: 700; font-size: 13px;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 18px; }
+    .options { padding-left: 18px; margin: 0; }
+    .options li { margin-bottom: 6px; color: #e5e7eb; }
+    .answer-box {
+      margin-top: 12px; padding: 12px; border-radius: 12px; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.24);
+    }
+    .answer-box strong { color: var(--accent-2); }
+    .hint { color: var(--warning); font-size: 13px; }
+    .hidden { display: none; }
+    .empty {
+      text-align: center; padding: 24px; color: var(--muted); border: 1px dashed var(--border); border-radius: 16px;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 24px; }
+    @media (max-width: 700px) {
+      .wrap { padding: 14px; }
+      .hero { padding: 18px; }
+      .card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>GitHub Copilot - Ôn thi nhanh</h1>
+      <p>Trang này đã tích hợp sẵn dữ liệu câu hỏi và đáp án trong file HTML, nên bạn có thể mở trực tiếp mà không cần file ngoài hay HTTP server.</p>
+    </section>
+
+    <div class="toolbar">
+      <input id="searchInput" type="text" placeholder="Tìm câu hỏi theo từ khóa..." />
+      <button id="showAllBtn">Hiện tất cả đáp án</button>
+      <button id="hideAllBtn" class="secondary">Ẩn tất cả đáp án</button>
+    </div>
+
+    <div class="stats" id="stats"></div>
+    <div id="questions"></div>
+  </div>
+
+  <footer>Được tạo để ôn tập cho kỳ thi GitHub Copilot.</footer>
+
+  <script>
+    const questionsBox = document.getElementById('questions');
+    const searchInput = document.getElementById('searchInput');
+    const stats = document.getElementById('stats');
+    const showAllBtn = document.getElementById('showAllBtn');
+    const hideAllBtn = document.getElementById('hideAllBtn');
+
+    const rawContent = `Dưới đây là toàn bộ các câu hỏi của bạn đã được dịch sang Tiếng Việt ngay bên dưới phần tiếng Anh theo đúng cấu trúc yêu cầu:
+What reasons could apply if code suggestions are not working in your editor? (Choose three.)
+A. You do not have an active internet connection
+B. Your programming language is not supported
+C. Your content exclusion is active and blocks the use of GitHub Copilot
+D. You do not have a valid GitHub Copilot license
+E. You are working in files included in your .gitignore
+-> A,C,D
+=> Những lý do nào có thể xảy ra nếu tính năng gợi ý code không hoạt động trong trình biên tập của bạn? (Chọn ba.)
+A. Bạn không có kết nối internet đang hoạt động
+B. Ngôn ngữ lập trình của bạn không được hỗ trợ
+C. Tính năng loại trừ nội dung (content exclusion) của bạn đang bật và chặn việc sử dụng GitHub Copilot
+D. Bạn không có giấy phép (license) GitHub Copilot hợp lệ
+E. Bạn đang làm việc trên các tệp nằm trong .gitignore
+________________________________________
+How does GitHub Copilot utilize chat history to enhance its code completion capabilities?
+A. By analyzing past chat interactions to identify common programming patterns and errors.
+B. By using chat history to offer personalized code snippets based on previous prompts.
+C. By logging chat history to monitor user activity and ensure compliance with coding standards.
+D. By sharing chat history with third-party services to improve integration and functionality.
+-> B
+=> GitHub Copilot sử dụng lịch sử trò chuyện như thế nào để nâng cao khả năng hoàn thành mã nguồn (code completion)?
+A. Bằng cách phân tích các tương tác trò chuyện trong quá khứ để xác định các mẫu lập trình và lỗi phổ biến.
+B. Bằng cách sử dụng lịch sử trò chuyện để đưa ra các đoạn code được cá nhân hóa dựa trên các câu lệnh trước đó.
+C. Bằng cách ghi lại lịch sử trò chuyện để giám sát hoạt động của người dùng và đảm bảo tuân thủ các tiêu chuẩn mã hóa.
+D. Bằng cách chia sẻ lịch sử trò chuyện với các dịch vụ bên thứ ba để cải thiện tích hợp và chức năng.
+________________________________________
+When using an IDE with a supported GitHub Copilot plug-in, which Chat features can be accessed from within the IDE? (Choose two.)
+A. Generate unit tests
+B. Explain code and suggest improvements
+C. Plan coding tasks
+D. Find out about releases and commits
+->A,B
+=> Khi sử dụng một IDE có plug-in hỗ trợ GitHub Copilot, những tính năng Chat nào có thể được truy cập từ bên trong IDE? (Chọn hai.)
+A. Tạo các bài kiểm thử đơn vị (unit tests)
+B. Giải thích code và đề xuất cải tiến
+C. Lập kế hoạch cho các tác vụ lập trình
+D. Tìm hiểu về các bản phát hành (releases) và các lượt commit
+________________________________________
+What reasons could apply if code suggestions are not working in your editor? (Choose three.)
+A. You do not have an active internet connection
+B. Your programming language is not supported
+C. Your content exclusion is active and blocks the use of GitHub Copilot
+D. You do not have a valid GitHub Copilot license
+E. You are working in files included in your .gitignore
+->A,C,D
+=> Những lý do nào có thể xảy ra nếu tính năng gợi ý code không hoạt động trong trình biên tập của bạn? (Chọn ba.)
+A. Bạn không có kết nối internet đang hoạt động
+B. Ngôn ngữ lập trình của bạn không được hỗ trợ
+C. Tính năng loại trừ nội dung của bạn đang hoạt động và chặn việc sử dụng GitHub Copilot
+D. Bạn không có giấy phép GitHub Copilot hợp lệ
+E. Bạn đang làm việc trong các tệp nằm trong tệp .gitignore
+________________________________________
+How does GitHub Copilot identify matching code and ensure that public code is appropriately handled or blocked? (Choose two.)
+A. Filtering out suggestions that match code from public repositories
+B. Using machine learning models trained only on private repositories
+C. Implementing safeguards to detect and avoid suggesting verbatim snippets from public code
+D. Reviewing and storing user-specific private repository data for future suggestions
+->A,C
+=> GitHub Copilot xác định mã nguồn trùng khớp bằng cách nào và làm thế nào để đảm bảo mã nguồn công khai (public code) được xử lý hoặc chặn một cách thích hợp? (Chọn hai.)
+A. Lọc bỏ các gợi ý trùng khớp với mã nguồn từ các kho lưu trữ công khai
+B. Sử dụng các mô hình học máy chỉ được huấn luyện trên các kho lưu trữ riêng tư
+C. Triển khai các biện pháp bảo vệ để phát hiện và tránh gợi ý nguyên văn các đoạn trích từ mã nguồn công khai
+D. Xem xét và lưu trữ dữ liệu kho lưu trữ riêng tư của từng người dùng cho các gợi ý trong tương lai
+________________________________________
+Which of the following are true about code suggestions? (Choose two.)
+A. Alternative code suggestions can be shown in a new tab
+B. You can use keyboard shortcuts to accept the next word in a suggestion
+C. Code suggestions will always compile or run without modifications
+D. Code suggestions are guaranteed to not expose known security vulnerabilities
+E. Code suggestions are limited to single-line suggestions
+->A,B
+=> Điều nào sau đây là đúng về các gợi ý mã nguồn? (Chọn hai.)
+A. Các gợi ý code thay thế có thể được hiển thị trong một tab mới
+B. Bạn có thể sử dụng các phím tắt để chấp nhận từ tiếp theo trong một gợi ý
+C. Các gợi ý code sẽ luôn biên dịch hoặc chạy được mà không cần sửa đổi
+D. Các gợi ý code được đảm bảo không để lộ các lỗ hổng bảo mật đã biết
+E. Các gợi ý code chỉ giới hạn ở các gợi ý trên một dòng đơn
+________________________________________
+What is one of the recommended practices when using GitHub Copilot Chat to enhance code quality?
+A. Rely solely on Copilot's suggestions without reviewing them.
+B. Disable Copilot's inline suggestions.
+C. Regularly review and refactor the code suggested by Copilot.
+D. Avoid using Copilot for complex tasks.
+->C
+=> Một trong những thực hành được khuyến nghị khi sử dụng GitHub Copilot Chat để nâng cao chất lượng code là gì?
+A. Chỉ phụ thuộc vào các gợi ý của Copilot mà không cần xem xét lại chúng.
+B. Tắt các gợi ý nội tuyến (inline suggestions) của Copilot.
+C. Thường xuyên xem xét và tối ưu lại cấu trúc mã nguồn (refactor) do Copilot gợi ý.
+D. Tránh sử dụng Copilot cho các tác vụ phức tạp.
+________________________________________
+Where can you validate if GitHub Copilot is not returning suggestions because of content exclusions?
+A. The GitHub Copilot logs on GitHub.com under your user settings
+B. The GitHub Copilot icon in the status bar of the editor will display a message
+C. The GitHub Copilot errors panel in your IDE
+D. The code suggestions window will display a warning message
+E. By editing a file subject to content exclusion
+->B
+=> Bạn có thể xác thực ở đâu xem GitHub Copilot không trả về gợi ý có phải do loại trừ nội dung (content exclusions) hay không?
+A. Các bản nhật ký (logs) của GitHub Copilot trên GitHub.com trong phần cài đặt người dùng của bạn
+B. Biểu tượng GitHub Copilot ở thanh trạng thái (status bar) của trình biên tập sẽ hiển thị một thông báo
+C. Bảng điều khiển lỗi (errors panel) của GitHub Copilot trong IDE của bạn
+D. Cửa sổ gợi ý code sẽ hiển thị một thông báo cảnh báo
+E. Bằng cách chỉnh sửa một tệp thuộc đối tượng bị loại trừ nội dung
+________________________________________
+How can the insights gained from the metrics API be used to improve the development process in conjunction with GitHub Copilot?
+A. Insights on the types of coding languages where GitHub Copilot is most helpful.
+B. Real-time debugging and error resolution statistics.
+C. Detailed analysis of GitHub Copilot's suggestions vs. manual coding.
+D. Automated generation of complete project documentation.
+->A,C
+=> Các thông tin chi tiết thu được từ API chỉ số (metrics API) có thể được sử dụng như thế nào để cải thiện quy trình phát triển khi kết hợp với GitHub Copilot?
+A. Thông tin chi tiết về các loại ngôn ngữ lập trình mà GitHub Copilot hỗ trợ hiệu quả nhất.
+B. Thống kê về việc gỡ lỗi (debugging) và giải quyết lỗi theo thời gian thực.
+C. Phân tích chi tiết giữa các gợi ý của GitHub Copilot so với việc viết code thủ công.
+D. Tự động tạo toàn bộ tài liệu dự án.
+________________________________________
+How can GitHub Copilot aid developers in writing documentation for their code?
+A. GitHub Copilot can automatically generate complete and detailed documentation.
+B. GitHub Copilot can suggest summaries or descriptions based on the code's functionality.
+C. GitHub Copilot cannot assist in writing documentation or comments.
+D. GitHub Copilot can only generate content in markdown format.
+->B
+=> GitHub Copilot có thể hỗ trợ các lập trình viên viết tài liệu cho mã nguồn của họ như thế nào?
+A. GitHub Copilot có thể tự động tạo tài liệu đầy đủ và chi tiết.
+B. GitHub Copilot có thể đề xuất các bản tóm tắt hoặc mô tả dựa trên chức năng của mã nguồn.
+C. GitHub Copilot không thể hỗ trợ viết tài liệu hoặc bình luận (comments).
+D. GitHub Copilot chỉ có thể tạo nội dung ở định dạng markdown.
+________________________________________
+Are there any limitations to consider when using GitHub Copilot for code refactoring?
+A. GitHub Copilot always produces bug-free code during refactoring.
+B. GitHub Copilot understands the context of your entire project and refactors code accordingly.
+C. GitHub Copilot can only be used with a limited set of programming languages.
+D. GitHub Copilot may not always produce optimized or best-practice code for refactoring.
+->D
+=> Có những hạn chế nào cần lưu ý khi sử dụng GitHub Copilot để tối ưu cấu trúc mã nguồn (code refactoring) không?
+A. GitHub Copilot luôn tạo ra mã nguồn không có lỗi trong quá trình refactor.
+B. GitHub Copilot hiểu ngữ cảnh của toàn bộ dự án và tối ưu cấu trúc mã nguồn một cách tương ứng.
+C. GitHub Copilot chỉ có thể được sử dụng với một số lượng hạn chế các ngôn ngữ lập trình.
+D. GitHub Copilot không phải lúc nào cũng tạo ra mã nguồn tối ưu hoặc tuân theo các thực hành tốt nhất (best practices) khi refactor.
+________________________________________
+What is the primary purpose of organization audit logs in GitHub Copilot Business?
+A. To track the number of lines of code suggested by Copilot
+B. To monitor administrator activities and actions within the organization
+C. To monitor code conflicts across repositories
+D. To assign software licenses within the organization
+->B
+=> Mục đích chính của nhật ký kiểm tra tổ chức (organization audit logs) trong GitHub Copilot Business là gì?
+A. Để theo dõi số lượng dòng code được gợi ý bởi Copilot
+B. Để giám sát các hoạt động và hành động của quản trị viên trong tổ chức
+C. Để giám sát các xung đột code (code conflicts) trên các kho lưu trữ
+D. Để cấp phát giấy phép phần mềm trong tổ chức
+________________________________________
+How can GitHub Copilot assist in maintaining consistency across your tests?
+A. By identifying a pattern in the way you write tests and suggesting similar patterns for future tests.
+B. By automatically fixing all tests in the code based on the context.
+C. By writing the implementation code for the function based on context.
+D. By providing documentation references based on industry best practices.
+->A
+=> GitHub Copilot có thể hỗ trợ như thế nào trong việc duy trì tính nhất quán giữa các bài kiểm thử (tests) của bạn?
+A. Bằng cách xác định một khuôn mẫu trong cách bạn viết kiểm thử và đề xuất các khuôn mẫu tương tự cho các bài kiểm thử trong tương lai.
+B. Bằng cách tự động sửa tất cả các bài kiểm thử trong mã nguồn dựa trên ngữ cảnh.
+C. Bằng cách viết mã triển khai cho hàm dựa trên ngữ cảnh.
+D. Bằng cách cung cấp các tài liệu tham khảo dựa trên các thực hành tốt nhất của ngành.
+________________________________________
+When crafting prompts for GitHub Copilot, what is a recommended strategy to enhance the relevance of the generated code?
+A. Write the prompt in natural language without any programming language.
+B. Provide examples of expected input and output within the prompt.
+C. Keep the prompt as short as possible, using single words or brief phrases.
+D. Avoid mentioning the programming language to allow for more flexible suggestions.
+->B
+=> Khi xây dựng các câu lệnh (prompts) cho GitHub Copilot, chiến lược nào được khuyến nghị để nâng cao mức độ liên quan của mã nguồn được tạo ra?
+A. Viết câu lệnh bằng ngôn ngữ tự nhiên mà không có bất kỳ ngôn ngữ lập trình nào.
+B. Cung cấp các ví dụ về đầu vào và đầu ra mong đợi bên trong câu lệnh.
+C. Giữ câu lệnh ngắn nhất có thể, sử dụng các từ đơn hoặc cụm từ ngắn.
+D. Tránh đề cập đến ngôn ngữ lập trình để cho phép các gợi ý linh hoạt hơn.
+________________________________________
+How can users provide feedback about GitHub Copilot Chat using their IDE?
+A. By emailing the support team directly.
+B. Through the "Share Feedback" button in the Copilot Chat panel.
+C. By posting on the GitHub forums.
+D. By filling out a feedback form on the GitHub website.
+->B
+=> Người dùng có thể cung cấp phản hồi về GitHub Copilot Chat bằng cách sử dụng IDE của họ như thế nào?
+A. Bằng cách gửi email trực tiếp cho nhóm hỗ trợ.
+B. Thông qua nút "Share Feedback" (Chia sẻ phản hồi) trong bảng điều khiển Copilot Chat.
+C. Bằng cách đăng bài trên các diễn đàn GitHub.
+D. Bằng cách điền vào biểu mẫu phản hồi trên trang web GitHub.
+________________________________________
+In what ways can GitHub Copilot support a developer during the code refactoring process? (Choose two.)
+A. By providing suggestions for improving code readability and maintainability based on best practices.
+B. By offering code transformation examples that enhance performance and reduce complexity.
+C. By autonomously refactoring entire codebases to the latest programming language.
+D. By independently ensuring compliance with regulatory standards across industries.
+->A,B
+=> GitHub Copilot có thể hỗ trợ lập trình viên theo những cách nào trong quá trình tối ưu cấu trúc mã nguồn (code refactoring)? (Chọn hai.)
+A. Bằng cách đưa ra các gợi ý để cải thiện khả năng đọc và bảo trì của code dựa trên các thực hành tốt nhất.
+B. Bằng cách cung cấp các ví dụ chuyển đổi code giúp nâng cao hiệu suất và giảm độ phức tạp.
+C. Bằng cách tự động refactor toàn bộ cơ sở mã nguồn sang ngôn ngữ lập trình mới nhất.
+D. Bằng cách độc lập đảm bảo tính tuân thủ các tiêu chuẩn quản lý giữa các ngành công nghiệp.
+________________________________________
+A team is using GitHub Copilot Individual in their daily development activities. They need to exclude specific files from being used to inform code completion suggestions. How can they achieve this?
+A. Upgrade to Copilot Business
+B. Have a repo administrator configure content exclusions
+C. Have an organization owner configure content exclusions
+D. Use the #file Chat variable to exclude the files
+E. Add a .gitignore file to the repo
+->A
+=> Một nhóm đang sử dụng GitHub Copilot Individual trong các hoạt động phát triển hàng ngày của họ. Họ cần loại trừ các tệp cụ thể để không cấu thành ngữ cảnh cho các gợi ý hoàn thành mã nguồn. Họ có thể đạt được điều này bằng cách nào?
+A. Nâng cấp lên gói Copilot Business
+B. Yêu cầu quản trị viên kho lưu trữ (repo administrator) cấu hình loại trừ nội dung
+C. Yêu cầu chủ sở hữu tổ chức (organization owner) cấu hình loại trừ nội dung
+D. Sử dụng biến Chat #file để loại trừ các tệp
+E. Thêm một tệp .gitignore vào kho lưu trữ
+________________________________________
+What is the impact of the "Fill-In-the-Middle" (FIM) technique on GitHub Copilot's code suggestions?
+A. Allows Copilot to generate suggestions based only on the prefix of the code.
+B. Ignores both the prefix and suffix of the code, focusing only on user comments for context.
+C. Improves suggestions by considering both the prefix and suffix of the code, filling in the middle part more accurately.
+D. Restricts Copilot to use only external databases for generating code suggestions.
+->C
+=> Tác động của kỹ thuật "Fill-In-the-Middle" (FIM - Điền vào giữa) đối với các gợi ý code của GitHub Copilot là gì?
+A. Cho phép Copilot tạo các gợi ý chỉ dựa trên phần tiền tố (prefix) của đoạn code.
+B. Bỏ qua cả tiền tố và hậu tố (suffix) của code, chỉ tập trung vào các bình luận của người dùng để lấy ngữ cảnh.
+C. Cải thiện các gợi ý bằng cách xem xét cả tiền tố và hậu tố của đoạn code, giúp điền vào phần ở giữa một cách chính xác hơn.
+D. Giới hạn Copilot chỉ sử dụng các cơ sở dữ liệu bên ngoài để tạo các gợi ý code.
+________________________________________
+What is used by GitHub Copilot in the IDE to determine the prompt context?
+A. All the code in the current repository and any git submodules.
+B. All the code visible in the current IDE.
+C. The open tabs in the IDE and the current folder of the terminal.
+D. Information from the IDE like open tabs, cursor location, selected code.
+->D
+=> GitHub Copilot trong IDE sử dụng thành phần nào để xác định ngữ cảnh của câu lệnh (prompt context)?
+A. Toàn bộ mã nguồn trong kho lưu trữ hiện tại và bất kỳ git submodule nào.
+B. Toàn bộ mã nguồn hiển thị trong IDE hiện tại.
+C. Các tab đang mở trong IDE và thư mục hiện tại của terminal.
+D. Thông tin từ IDE như các tab đang mở, vị trí con trỏ chuột, đoạn code được chọn.
+________________________________________
+How does GitHub Copilot assist developers in minimizing context switching?
+A. GitHub Copilot can automatically handle project management tasks.
+B. GitHub Copilot allows developers to stay in their IDE.
+C. GitHub Copilot can completely replace the need for human collaboration.
+D. GitHub Copilot can predict and prevent bugs before they occur.
+->B
+=> GitHub Copilot hỗ trợ các nhà phát triển giảm thiểu việc chuyển đổi ngữ cảnh (context switching) như thế nào?
+A. GitHub Copilot có thể tự động xử lý các tác vụ quản lý dự án.
+B. GitHub Copilot cho phép các nhà phát triển ở lại trong không gian làm việc IDE của họ.
+C. GitHub Copilot có thể thay thế hoàn toàn nhu cầu cộng tác giữa con người với nhau.
+D. GitHub Copilot có thể dự đoán và ngăn chặn các lỗi trước khi chúng xảy ra.
+________________________________________
+In what ways can GitHub Copilot contribute to the design phase of the Software Development Life Cycle (SDLC)?
+A. GitHub Copilot can independently create a complete software design.
+B. GitHub Copilot can suggest design patterns and best practices relevant to the project.
+C. GitHub Copilot can generate user interface (UI) prototypes without prompting.
+D. GitHub Copilot can manage design team collaboration and version control.
+->B
+=> GitHub Copilot có thể đóng góp vào giai đoạn thiết kế của Vòng đời phát triển phần mềm (SDLC) theo những cách nào?
+A. GitHub Copilot có thể độc lập tạo ra một thiết kế phần mềm hoàn chỉnh.
+B. GitHub Copilot có thể đề xuất các mẫu thiết kế (design patterns) và các thực hành tốt nhất phù hợp với dự án.
+C. GitHub Copilot có thể tạo các nguyên mẫu giao diện người dùng (UI prototypes) mà không cần câu lệnh.
+D. GitHub Copilot có thể quản lý sự cộng tác của nhóm thiết kế và kiểm soát phiên bản.
+________________________________________
+What types of content can GitHub Copilot Knowledge Base answer questions about? (Choose three.)
+A. code snippets
+B. screenshots
+C. documentation
+D. design patterns
+E. compiled binaries
+-> A,C,D
+=> Cơ sở tri thức (Knowledge Base) của GitHub Copilot có thể trả lời các câu hỏi về những loại nội dung nào? (Chọn ba.)
+A. Các đoạn code (code snippets)
+B. Ảnh chụp màn hình (screenshots)
+C. Tài liệu hướng dẫn (documentation)
+D. Các mẫu thiết kế (design patterns)
+E. Các tệp nhị phân đã biên dịch (compiled binaries)
+________________________________________
+A social media manager wants to use AI to filter content. How can they promote transparency in the platform's AI operations?
+A. By providing clear explanations about the types of content the AI is designed to filter and how it arrives at its conclusion.
+B. By focusing on user satisfaction with the content filtering.
+C. By regularly updating the AI filtering algorithm.
+D. By relying on a well-regarded AI development company.
+->A
+=> Một người quản lý mạng xã hội muốn sử dụng AI để lọc nội dung. Làm thế nào để họ thúc đẩy tính minh bạch trong các hoạt động AI của nền tảng?
+A. Bằng cách cung cấp các giải thích rõ ràng về các loại nội dung mà AI được thiết kế để lọc và cách nó đưa ra kết luận.
+B. Bằng cách tập trung vào sự hài lòng của người dùng đối với việc lọc nội dung.
+C. Bằng cách cập nhật thường xuyên thuật toán lọc của AI.
+D. Bằng cách tin tưởng vào một công ty phát triển AI có uy tín lớn.
+________________________________________
+What are the potential limitations of GitHub Copilot Chat? (Choose two.)
+A. Limited training data
+B. Ability to handle complex code structures
+C. No biases in code suggestions
+D. Extensive support for all programming languages
+->A,B
+=> Các hạn chế tiềm ẩn của GitHub Copilot Chat là gì? (Chọn hai.)
+A. Dữ liệu huấn luyện bị hạn chế
+B. Khả năng xử lý các cấu trúc code phức tạp
+C. Không có định kiến trong các gợi ý code
+D. Hỗ trợ sâu rộng cho tất cả các ngôn ngữ lập trình
+________________________________________
+What are the additional checks that need to pass before the GitHub Copilot responses are submitted to the user? (Each correct answer presents part of the solution. (Choose two.))
+A. Code quality
+B. Performance benchmarking
+C. Suggestions matching public code (optional based on settings)
+D. Compatibility with user-specific settings
+->A,C
+=> Những kiểm tra bổ sung nào cần phải vượt qua trước khi câu trả lời của GitHub Copilot được gửi tới người dùng? (Mỗi câu trả lời đúng đại diện cho một phần của giải pháp. Chọn hai.)
+A. Chất lượng code (Code quality)
+B. Đo lường hiệu năng (Performance benchmarking)
+C. Các gợi ý trùng khớp với mã nguồn công khai (tùy chọn dựa trên cài đặt)
+D. Khả năng tương thích với các cài đặt cụ thể của người dùng
+________________________________________
+When using GitHub Copilot to identify missing tests in your codebase, which of the following is the most important factor to consider?
+A. Ensuring that the correct context is available to GitHub Copilot.
+B. Close all the tabs in your IDE that do not have tests in them.
+C. Having a high test coverage percentage in the codebase.
+D. Using well-known coding practices in your repository.
+->A
+=> Khi sử dụng GitHub Copilot để xác định các bài kiểm thử còn thiếu trong cơ sở mã nguồn của bạn, yếu tố nào sau đây là quan trọng nhất cần xem xét?
+A. Đảm bảo rằng ngữ cảnh chính xác có sẵn cho GitHub Copilot.
+B. Đóng tất cả các tab trong IDE của bạn không chứa các bài kiểm thử.
+C. Có tỷ lệ bao phủ kiểm thử (test coverage) cao trong cơ sở mã nguồn.
+D. Sử dụng các thực hành lập trình nổi tiếng trong kho lưu trữ của bạn.
+________________________________________
+How do you generate code suggestions with GitHub Copilot in the CLI?
+A. Write code comments -> Press the suggestion shortcut -> Select the best suggestion from the list.
+B. Use 'gh copilot suggest' -> Write the command you want -> Select the best suggestion from the list.
+C. Type out the code snippet -> Use the copilot refine command to enhance it -> Review the suggest command.
+D. Describe the project's architecture -> Use the copilot generate command -> Accept the generated suggestion
+->B
+=> Làm thế nào để bạn tạo các gợi ý code với GitHub Copilot trong giao diện dòng lệnh (CLI)?
+A. Viết bình luận code -> Nhấn phím tắt gợi ý -> Chọn gợi ý tốt nhất từ danh sách.
+B. Sử dụng lệnh 'gh copilot suggest' -> Viết lệnh bạn muốn -> Chọn gợi ý tốt nhất từ danh sách.
+C. Nhập đoạn code -> Sử dụng lệnh copilot refine để cải thiện nó -> Xem lại lệnh suggest.
+D. Mô tả kiến trúc của dự án -> Sử dụng lệnh copilot generate -> Chấp nhận gợi ý được tạo ra.
+________________________________________
+Which scenarios can GitHub Copilot Chat be used to increase productivity? (Choose two.)
+A. A developer is added to a new project and would like to understand the current software code.
+B. A project plan for the team needs to be generated using a project management software.
+C. Fast tracking of release management activities to move code to production main branch.
+D. Create a documentation file for the newly created code base.
+->A,D
+=> Những kịch bản nào có thể sử dụng GitHub Copilot Chat để tăng năng suất? (Chọn hai.)
+A. Một lập trình viên mới được thêm vào một dự án và muốn hiểu mã nguồn phần mềm hiện tại.
+B. Một kế hoạch dự án cho nhóm cần được tạo bằng phần mềm quản lý dự án.
+C. Đẩy nhanh các hoạt động quản lý phát hành để chuyển code sang nhánh chính production.
+D. Tạo một tệp tài liệu hướng dẫn cho cơ sở mã nguồn mới được tạo.
+________________________________________
+How can you improve the context used by GitHub Copilot? (Choose two.)
+A. By opening the relevant tabs in your IDE
+B. By adding variables (#selection) to your prompt
+C. By adding the important files to your .gitconfig
+D. By adding the full file paths to your prompt of important files
+->A,B
+=> Làm thế nào để bạn cải thiện ngữ cảnh được sử dụng bởi GitHub Copilot? (Chọn hai.)
+A. Bằng cách mở các tab liên quan trong IDE của bạn
+B. Bằng cách thêm các biến (ví dụ: #selection) vào câu lệnh của bạn
+C. Bằng cách thêm các tệp quan trọng vào tệp .gitconfig của bạn
+D. Bằng cách thêm đường dẫn tệp đầy đủ của các tệp quan trọng vào câu lệnh của bạn
+________________________________________
+What role does the pre-processing of user input play in the data flow of GitHub Copilot Chat?
+A. It enriches the input prompt with additional context before passing it to the language model.
+B. It directly generates a response based on the user's input prompt.
+C. It filters out irrelevant information from the user's input prompt.
+D. It formats the output response before presenting it to the user.
+->A
+=> Tiền xử lý đầu vào của người dùng đóng vai trò gì trong luồng dữ liệu của GitHub Copilot Chat?
+A. Nó làm phong phú câu lệnh đầu vào với ngữ cảnh bổ sung trước khi chuyển nó đến mô hình ngôn ngữ.
+B. Nó trực tiếp tạo ra phản hồi dựa trên câu lệnh đầu vào của người dùng.
+C. Nó lọc bỏ thông tin không liên quan khỏi câu lệnh đầu vào của người dùng.
+D. Nó định dạng phản hồi đầu ra trước khi hiển thị cho người dùng.
+________________________________________
+What is the main purpose of the duplication detection filter in GitHub Copilot?
+A. To encourage the user to follow coding best practices preventing code duplication.
+B. To compare user-generated code against a private repository for potential matches.
+C. To allow administrators to control which suggestions are visible to developers based on custom criteria.
+D. To detect and block suggestions that match public code snippets on GitHub if they contain about 150 characters.
+->D
+=> Mục đích chính của bộ lọc phát hiện trùng lặp (duplication detection filter) trong GitHub Copilot là gì?
+A. Để khuyến khích người dùng tuân theo các thực hành lập trình tốt nhất nhằm ngăn chặn trùng lặp mã nguồn.
+B. Để so sánh mã do người dùng tạo với một kho lưu trữ riêng tư nhằm tìm kiếm các kết quả trùng khớp tiềm ẩn.
+C. Để cho phép các quản trị viên kiểm soát những gợi ý nào hiển thị cho các lập trình viên dựa trên các tiêu chí tùy chỉnh.
+D. Để phát hiện và chặn các gợi ý trùng khớp với các đoạn mã công khai trên GitHub nếu chúng chứa khoảng 150 ký tự trở lên.
+________________________________________
+How does GitHub Copilot Chat help to fix security issues in your codebase?
+A. By annotating the given suggestions with known vulnerability patterns.
+B. By automatically refactoring the entire codebase to remove vulnerabilities.
+C. By enforcing strict coding standards that prevent the introduction of vulnerabilities.
+D. By providing detailed reports on the security vulnerabilities present in the codebase.
+->A
+=> GitHub Copilot Chat giúp sửa các lỗi bảo mật trong cơ sở mã nguồn của bạn như thế nào?
+A. Bằng cách chú thích các gợi ý được đưa ra với các mẫu lỗ hổng đã biết.
+B. Bằng cách tự động tối ưu lại cấu trúc của toàn bộ cơ sở mã nguồn để loại bỏ các lỗ hổng.
+C. Bằng cách thực thi các tiêu chuẩn mã hóa nghiêm ngặt nhằm ngăn chặn việc đưa vào các lỗ hổng.
+D. Bằng cách cung cấp các báo cáo chi tiết về các lỗ hổng bảo mật hiện có trong cơ sở mã nguồn.
+________________________________________
+What type of information can you retrieve through GitHub Copilot Business Subscriptions via REST API? (Choose two.)
+A. View code suggestions for a specific user
+B. List all GitHub Copilot seat assignments for an organization
+C. Get a summary of GitHub Copilot usage for organization members
+D. List of all unsubscribed GitHub Copilot members within an organization
+->B,C
+=> Bạn có thể truy xuất loại thông tin nào thông qua Gói đăng ký GitHub Copilot Business thông qua REST API? (Chọn hai.)
+A. Xem các gợi ý code cho một người dùng cụ thể
+B. Liệt kê tất cả các vị trí được cấp quyền (seat assignments) GitHub Copilot cho một tổ chức
+C. Lấy bản tóm tắt về mức độ sử dụng GitHub Copilot cho các thành viên trong tổ chức
+D. Danh sách tất cả các thành viên chưa đăng ký GitHub Copilot trong một tổ chức
+________________________________________
+What can be done during AI development to minimize bias?
+A. Focus on accuracy of the data.
+B. Collect massive amounts of data for training.
+C. Use diverse data, fairness metrics, and human oversight.
+D. Improve on the computational efficiency and speed.
+->C
+=> Có thể làm gì trong quá trình phát triển AI để giảm thiểu định kiến (bias)?
+A. Tập trung vào tính chính xác của dữ liệu.
+B. Thu thập lượng dữ liệu khổng lồ để huấn luyện.
+C. Sử dụng dữ liệu đa dạng, các chỉ số đo lường sự công bằng (fairness metrics) và sự giám sát của con người.
+D. Cải thiện hiệu suất tính toán và tốc độ.
+________________________________________
+Which of the following steps correctly demonstrates how to establish an organization-wide policy for GitHub Copilot Business to restrict its use to certain repositories?
+A. Create a copilot.policy file in each repository
+B. Configure the policies in the organization settings
+C. Create a copilot.policy in the .github repository
+D. Apply policies through the GitHub Actions configuration
+->B
+=> Các bước nào sau đây thể hiện chính xác cách thiết lập một chính sách áp dụng cho toàn tổ chức cho GitHub Copilot Business để giới hạn việc sử dụng nó ở một số kho lưu trữ (repositories) nhất định?
+A. Tạo một tệp copilot.policy trong mỗi kho lưu trữ
+B. Định cấu hình các chính sách trong phần cài đặt tổ chức (organization settings)
+C. Tạo một tệp copilot.policy trong kho lưu trữ .github
+D. Áp dụng các chính sách thông qua cấu hình GitHub Actions
+________________________________________
+What is few-shot prompting?
+A. Telling GitHub Copilot to try multiple times to answer the prompt
+B. Telling GitHub Copilot to iterate several times on the answer before returning it to you
+C. Telling GitHub Copilot about the mechanism you want it to use and how to incorporate that into the response
+D. Telling GitHub Copilot from which sources it should base the response on
+->C
+=> Few-shot prompting là gì?
+A. Yêu cầu GitHub Copilot thử nhiều lần để trả lời câu lệnh.
+B. Yêu cầu GitHub Copilot lặp đi lặp lại câu trả lời vài lần trước khi trả về cho bạn.
+C. Cung cấp cho GitHub Copilot cơ chế/ví dụ bạn muốn nó sử dụng và cách kết hợp điều đó vào phản hồi.
+D. Chỉ định cho GitHub Copilot các nguồn mà nó nên dựa vào để đưa ra câu trả lời.
+________________________________________
+What specific function does the '/fix' slash command perform?
+A. Generates new code snippets based on language syntax and best practices.
+B. Initiates a code review with static analysis tools for security and logic errors.
+C. Proposes changes for detected issues, suggesting corrections for syntax errors and programming mistakes.
+D. Converts pseudocode into executable code, optimizing for readability and maintainability.
+->C
+=> Lệnh gạch chéo '/fix' thực hiện chức năng cụ thể nào?
+A. Tạo các đoạn code mới dựa trên cú pháp ngôn ngữ và các thực hành tốt nhất.
+B. Khởi chạy một đợt duyệt mã (code review) với các công cụ phân tích tĩnh cho các lỗi bảo mật và logic.
+C. Đề xuất các thay đổi cho các vấn đề được phát hiện, gợi ý sửa đổi cho các lỗi cú pháp và sai sót lập trình.
+D. Chuyển đổi mã giả (pseudocode) thành mã có thể thực thi, tối ưu hóa khả năng đọc và bảo trì.
+________________________________________
+Which Copilot Enterprise features are available in all commercially supported IDEs?
+A. Inline suggestions
+B. Chat
+C. Knowledge bases
+D. Pull request summaries
+->A,B
+=> Những tính năng nào của Copilot Enterprise có sẵn trong tất cả các IDE được hỗ trợ thương mại?
+A. Gợi ý nội tuyến (Inline suggestions)
+B. Trò chuyện (Chat)
+C. Cơ sở tri thức (Knowledge bases)
+D. Tóm tắt yêu cầu kéo (Pull request summaries)
+________________________________________
+When using GitHub Copilot Chat to generate boilerplate code for various test types, how can you guide the Al to follow the testing standards of your company?
+A. By using a specific slash command in the prompt.
+B. By using specific prompt examples in your chat request.
+C. By using a specific command in the terminal.
+D. By using a specific setting in GitHub Copilot's configuration.
+->B
+=> Khi sử dụng GitHub Copilot Chat để tạo mã mẫu (boilerplate code) cho nhiều loại kiểm thử khác nhau, làm thế nào để hướng dẫn AI tuân theo các tiêu chuẩn kiểm thử của công ty bạn?
+A. Bằng cách sử dụng một lệnh gạch chéo cụ thể trong câu lệnh.
+B. Bằng cách sử dụng các ví dụ câu lệnh cụ thể trong yêu cầu chat của bạn.
+C. Bằng cách sử dụng một lệnh cụ thể trong terminal.
+D. Bằng cách sử dụng một cài đặt cụ thể trong cấu hình của GitHub Copilot.
+________________________________________
+What is the role of GitHub Copilot Chat in generating unit test cases?
+A. It manually writes all the test cases for the user.
+B. It only suggests possible input parameters and expected output values.
+C. It helps generate code snippets for test cases based on the code specified by the user, suggests possible input parameters, expected output values, and assertions, and can help identify edge cases and boundary conditions.
+D. It automatically runs all unit tests and reports the results.
+->C
+=> Vai trò của GitHub Copilot Chat trong việc tạo các ca kiểm thử đơn vị (unit test cases) là gì?
+A. Nó tự viết thủ công tất cả các trường hợp kiểm thử cho người dùng.
+B. Nó chỉ đề xuất các tham số đầu vào có thể và các giá trị đầu ra mong đợi.
+C. Nó giúp tạo các đoạn mã cho các trường hợp kiểm thử dựa trên mã do người dùng chỉ định, đề xuất các tham số đầu vào khả thi, giá trị đầu ra mong đợi cùng các câu lệnh khẳng định (assertions), và có thể giúp xác định các trường hợp biên (edge cases/boundary conditions).
+D. Nó tự động chạy tất cả các bài kiểm thử đơn vị và báo cáo kết quả.
+________________________________________
+Why is it important to ensure the security of the code used in Generative AI (Gen AI) tools?
+A. Ensuring code security maintains the integrity of the AI system.
+B. Ensuring code security prevents unauthorized access and potential data breaches.
+C. Ensuring code security supports the development of more advanced AI features.
+D. Ensuring code security enables the AI system to handle larger datasets effectively.
+->B
+=> Tại sảo việc đảm bảo tính bảo mật của mã nguồn được sử dụng trong các công cụ AI tạo sinh (Gen AI) lại quan trọng?
+A. Đảm bảo an toàn mã nguồn giúp duy trì tính toàn vẹn của hệ thống AI.
+B. Đảm bảo an toàn mã nguồn giúp ngăn chặn truy cập trái phép và các sự cố rò rỉ dữ liệu tiềm ẩn.
+C. Đảm bảo an toàn mã nguồn hỗ trợ phát triển các tính năng AI tiên tiến hơn.
+D. Đảm bảo an toàn mã nguồn cho phép hệ thống AI xử lý các tập dữ liệu lớn hơn một cách hiệu quả.
+________________________________________
+What are the potential limitations of GitHub Copilot in maintaining existing codebases?
+A. GitHub Copilot can refactor and optimize the entire codebase up to 10,000 lines of code.
+B. GitHub Copilot might not fully understand the context and dependencies within a large codebase.
+C. GitHub Copilot can independently manage and resolve all merge conflicts in version control.
+D. GitHub Copilot's suggestions are always aware of the entire codebase.
+->B
+=> Những hạn chế tiềm ẩn của GitHub Copilot trong việc bảo trì các cơ sở mã nguồn hiện có là gì?
+A. GitHub Copilot có thể cấu trúc lại và tối ưu hóa toàn bộ cơ sở mã nguồn lên tới 10,000 dòng code.
+B. GitHub Copilot có thể không hiểu đầy đủ ngữ cảnh và các mối quan hệ phụ thuộc (dependencies) trong một cơ sở mã nguồn lớn.
+C. GitHub Copilot có thể độc lập quản lý và giải quyết tất cả các xung đột khi gộp mã (merge conflicts) trong hệ thống kiểm soát phiên bản.
+D. Các gợi ý của GitHub Copilot luôn nhận biết được toàn bộ cơ sở mã nguồn.
+________________________________________
+Why is code reviewing still necessary when using GitHub Copilot to write tests?
+A. Because GitHub Copilot can cover all possible scenarios in your test cases.
+B. Because GitHub Copilot generates the best code possible for the test scenario.
+C. Because GitHub Copilot's generated test cases may not cover all possible scenarios.
+D. Because GitHub Copilot replaces the need for manual testing.
+->C
+=> Tại sao việc duyệt lại mã nguồn (code reviewing) vẫn cần thiết khi sử dụng GitHub Copilot để viết kiểm thử?
+A. Bởi vì GitHub Copilot có thể bao phủ tất cả các tình huống có thể xảy ra trong các trường hợp kiểm thử của bạn.
+B. Bởi vì GitHub Copilot tạo ra mã nguồn tốt nhất có thể cho kịch bản kiểm thử.
+C. Bởi vì các trường hợp kiểm thử do GitHub Copilot tạo ra có thể không bao phủ được tất cả các tình huống có thể xảy ra.
+D. Bởi vì GitHub Copilot thay thế hoàn toàn nhu cầu kiểm thử thủ công.
+________________________________________
+What two options navigate to configure duplicate detection? (Choose two.)
+A. Enterprise settings -> Copilot -> Policies
+B. Organization settings -> Copilot -> Policies
+C. Repository settings -> Copilot -> Policies
+D. User settings -> Copilot -> Policies
+->A,B
+=> Hai tùy chọn nào điều hướng đến việc cấu hình phát hiện trùng lặp? (Chọn hai.)
+A. Cài đặt doanh nghiệp (Enterprise settings) -> Copilot -> Chính sách (Policies)
+B. Cài đặt tổ chức (Organization settings) -> Copilot -> Chính sách (Policies)
+C. Cài đặt kho lưu trữ (Repository settings) -> Copilot -> Chính sách (Policies)
+D. Cài đặt người dùng (User settings) -> Copilot -> Chính sách (Policies)
+________________________________________
+Which of the following statements correctly describes how GitHub Copilot Individual uses prompt data? (Each correct answer presents part of the solution. (Choose two.))
+A. Prompt data is used to train machine learning models for better code suggestions.
+B. Prompt data is used internally by GitHub for improving the search engine.
+C. Real-time user input helps generate context-aware code suggestions.
+D. Prompt data is stored unencrypted for faster processing.
+->A,C
+=> Khẳng định nào sau đây mô tả chính xác cách GitHub Copilot Individual sử dụng dữ liệu câu lệnh (prompt data)? (Mỗi câu trả lời đúng thể hiện một phần của giải pháp. Chọn hai.)
+A. Dữ liệu câu lệnh được sử dụng để huấn luyện các mô hình học máy nhằm đưa ra các gợi ý code tốt hơn.
+B. Dữ liệu câu lệnh được GitHub sử dụng nội bộ để cải thiện công cụ tìm kiếm.
+C. Đầu vào của người dùng trong thời gian thực giúp tạo ra các gợi ý code nhận biết được ngữ cảnh.
+D. Dữ liệu câu lệnh được lưu trữ dưới dạng không mã hóa để xử lý nhanh hơn.
+________________________________________
+How does GitHub Copilot Chat ensure that a function works correctly?
+A. By suggesting assertions based on the code's context and semantics.
+B. By automatically writing all the tests for the function.
+C. By working the implementation code for the function.
+D. By executing the test cases to validate the correctness of the code.
+->A
+=> GitHub Copilot Chat đảm bảo một hàm hoạt động chính xác bằng cách nào?
+A. Bằng cách đề xuất các câu lệnh khẳng định (assertions) dựa trên ngữ cảnh và ngữ nghĩa của code.
+B. Bằng cách tự động viết tất cả các bài kiểm thử cho hàm đó.
+C. Bằng cách viết mã triển khai thực tế cho hàm đó.
+D. Bằng cách thực thi các trường hợp kiểm thử để xác thực tính chính xác của code.
+________________________________________
+Which of the following is NOT a step in the process of GitHub Copilot processing a user's prompt into a code suggestion?
+A. Statistical analysis and pattern recognition
+B. Secure prompt transmission and context gathering
+C. Content filtering to ensure safety and security
+D. Context analysis to understand the user's intent
+->A
+=> Điều nào sau đây KHÔNG phải là một bước trong quá trình GitHub Copilot xử lý câu lệnh của người dùng thành một gợi ý code?
+A. Phân tích thống kê và nhận dạng khuôn mẫu
+B. Truyền tải câu lệnh an toàn và thu thập ngữ cảnh
+C. Lọc nội dung để đảm bảo an toàn và bảo mật
+D. Phân tích ngữ cảnh để hiểu ý định của người dùng
+________________________________________
+How long does GitHub retain Copilot data for Business and Enterprise? (Choose two.)
+A. Prompts and Suggestions: Not retained
+B. Prompts and Suggestion: Retained for 28 days
+C. User Engagement Data: Kept for Two Years
+D. User Engagement Data: Kept for 1 Year
+->A,C
+=> GitHub lưu giữ dữ liệu Copilot cho phiên bản Business và Enterprise trong bao lâu? (Chọn hai.)
+A. Câu lệnh (Prompts) và Gợi ý (Suggestions): Không được lưu giữ
+B. Câu lệnh và Gợi ý: Được lưu giữ trong 28 ngày
+C. Dữ liệu tương tác của người dùng (User Engagement Data): Được giữ trong hai năm
+D. Dữ liệu tương tác của người dùng: Được giữ trong một năm
+________________________________________
+What are the different ways to give context to GitHub Copilot to get more precise responses? (Choose two.)
+A. Engage with chat participants such as @workspace to incorporate collaborative context into the responses.
+B. Utilize chat variables like #file and #editors to anchor the conversation within the specific context of the files or editors in use.
+C. Utilize to interpret developer's thoughts and intentions without any code or comments.
+D. Access developer's previous projects and code repositories to understand their coding style without explicit permission.
+->A,B
+=> Những cách khác nhau để cung cấp ngữ cảnh cho GitHub Copilot nhằm nhận được phản hồi chính xác hơn là gì? (Chọn hai.)
+A. Tương tác với các thành phần tham gia chat như @workspace để kết hợp ngữ cảnh không gian làm việc vào câu trả lời.
+B. Sử dụng các biến chat như #file và #editors để cố định cuộc hội thoại trong ngữ cảnh cụ thể của các tệp hoặc trình biên tập đang dùng.
+C. Sử dụng công cụ để diễn giải suy nghĩ và ý định của lập trình viên mà không cần bất kỳ code hay bình luận nào.
+D. Truy cập các dự án và kho lưu trữ mã trước đó của lập trình viên để hiểu phong cách viết code của họ mà không cần sự cho phép rõ ràng.
+________________________________________
+Which of the following does GitHub Copilot's LLM derive context from when producing a response?
+A. Neighboring or related files within a project
+B. Version control system integrated with the IDE
+C. Frequency of commits to the repository
+D. Syntax highlighting scheme of the code in the IDE
+->A
+=> LLM của GitHub Copilot lấy ngữ cảnh từ thành phần nào sau đây khi tạo phản hồi?
+A. Các tệp lân cận hoặc các tệp liên quan trong cùng một dự án
+B. Hệ thống quản lý phiên bản được tích hợp với IDE
+C. Tần suất commit mã nguồn vào kho lưu trữ
+D. Lược đồ tô màu cú pháp (syntax highlighting) của mã nguồn trong IDE
+________________________________________
+Why is it important to ensure the security of the code used in Generative AI (Gen AI) tools?
+A. Ensuring code security prevents unauthorized access and potential data breaches.
+B. Ensuring code security supports the development of more advanced AI features.
+C. Ensuring code security enables the AI system to handle larger datasets effectively.
+D. Ensuring code security maintains the integrity of the AI system.
+->A
+=> Tại sao việc đảm bảo an toàn cho mã nguồn được sử dụng trong các công cụ AI tạo sinh (Gen AI) lại quan trọng?
+A. Đảm bảo an toàn mã nguồn giúp ngăn chặn truy cập trái phép và các sự cố rò rỉ dữ liệu tiềm ẩn.
+B. Đảm bảo an toàn mã nguồn hỗ trợ phát triển các tính năng AI tiên tiến hơn.
+C. Đảm bảo an toàn mã nguồn cho phép hệ thống AI xử lý các tập dữ liệu lớn hơn một cách hiệu quả.
+D. Đảm bảo an toàn mã nguồn giúp duy trì tính toàn vẹn của hệ thống AI.
+________________________________________
+GitHub Copilot in the Command Line Interface (CLI) can be used to configure the following settings: (Choose two.)
+A. The default execution confirmation
+B. Usage analytics
+C. The default editor
+D. GitHub CLI subcommands
+->A,B
+=> GitHub Copilot trong Giao diện dòng lệnh (CLI) có thể được sử dụng để định cấu hình các cài đặt nào sau đây? (Chọn hai.)
+A. Xác nhận thực thi mặc định (default execution confirmation)
+B. Phân tích dữ liệu sử dụng (usage analytics)
+C. Trình biên tập mặc định (default editor)
+D. Các lệnh con (subcommands) của GitHub CLI
+________________________________________
+Which GitHub Copilot pricing plans include features that exclude your GitHub Copilot data like usage, prompts, and suggestions from default training GitHub Copilot? (Choose two.)
+A. GitHub Copilot Individual
+B. GitHub Copilot Business
+= C. GitHub Copilot Enterprise
+D. GitHub Copilot Codespace
+->B,C
+=> Gói giá nào của GitHub Copilot bao gồm các tính năng loại trừ dữ liệu GitHub Copilot của bạn như mức độ sử dụng, câu lệnh và gợi ý khỏi việc huấn luyện mặc định của GitHub Copilot? (Chọn hai.)
+A. GitHub Copilot Individual
+B. GitHub Copilot Business
+C. GitHub Copilot Enterprise
+D. GitHub Copilot Codespace
+________________________________________
+What GitHub Copilot configuration needs to be enabled to protect against IP infringements?
+A. Allowing public code matches
+B. Blocking public code matches
+C. Allowing license check configuration
+D. Blocking license check configuration
+->B
+=> Cấu hình GitHub Copilot nào cần được bật để bảo vệ chống lại các hành vi xâm phạm quyền sở hữu trí tuệ (IP)?
+A. Cho phép các kết quả khớp mã nguồn công khai (Allowing public code matches)
+B. Chặn các kết quả khớp mã nguồn công khai (Blocking public code matches)
+C. Cho phép cấu hình kiểm tra giấy phép
+D. Chặn cấu hình kiểm tra giấy phép
+________________________________________
+What is the main purpose of the duplication detection filter in GitHub Copilot?
+A. To compare user-generated code against a private repository for potential matches.
+B. To allow administrators to control which suggestions are visible to developers based on custom criteria.
+C. To encourage the user to follow coding best practices preventing code duplication.
+D. To detect and block suggestions that match public code snippets on GitHub if they contain about 150 characters.
+->D
+=> Mục đích chính của bộ lọc phát hiện trùng lặp trong GitHub Copilot là gì?
+A. Để so sánh mã nguồn do người dùng tạo với một kho lưu trữ riêng tư nhằm tìm kiếm các kết quả trùng khớp tiềm ẩn.
+B. Để cho phép các quản trị viên kiểm soát những gợi ý nào hiển thị cho các lập trình viên dựa trên các tiêu chí tùy chỉnh.
+C. Để khuyến khích người dùng tuân theo các thực hành lập trình tốt nhất nhằm ngăn chặn trùng lặp mã nguồn.
+D. Để phát hiện và chặn các gợi ý trùng khớp với các đoạn mã công khai trên GitHub nếu chúng chứa khoảng 150 ký tự.
+________________________________________
+Identify the steps involved in the life cycle of a GitHub Copilot code suggestion? (Each correct answer presents part of the solution. Choose two.)
+A. Generate suggestions
+B. Capturing the user's context
+C. Processing telemetry data
+D. Retraining the model
+E. Storing user data
+->A,B
+=> Xác định các bước liên quan đến vòng đời của một gợi ý code trong GitHub Copilot? (Mỗi câu trả lời đúng đại diện cho một phần của giải pháp. Chọn hai.)
+A. Tạo các gợi ý (Generate suggestions)
+B. Ghi lại/Thu thập ngữ cảnh của người dùng (Capturing the user's context)
+C. Xử lý dữ liệu viễn trắc (telemetry data)
+D. Huấn luyện lại mô hình
+E. Lưu trữ dữ liệu người dùng
+________________________________________
+How does GitHub Copilot utilize chat history to enhance its code completion capabilities?
+A. By using chat history to offer personalized code snippets based on previous prompts.
+B. By logging chat history to monitor user activity and ensure compliance with coding standards.
+C. By analyzing past chat interactions to identify common programming patterns and errors.
+D. By sharing chat history with third-party services to improve integration and functionality.
+->A
+=> GitHub Copilot sử dụng lịch sử trò chuyện như thế nào để nâng cao khả năng hoàn thành mã nguồn?
+A. Bằng cách sử dụng lịch sử trò chuyện để đưa ra các đoạn mã cá nhân hóa dựa trên các câu lệnh trước đó.
+B. Bằng cách ghi lại lịch sử trò chuyện để theo dõi hoạt động của người dùng và đảm bảo tuân thủ các tiêu chuẩn viết code.
+C. Bằng cách phân tích các tương tác trò chuyện trong quá khứ để xác định các mẫu lập trình và lỗi phổ biến.
+D. Bằng cách chia sẻ lịch sử trò chuyện với các dịch vụ bên thứ ba để cải thiện khả năng tích hợp và chức năng.
+________________________________________
+In what way can GitHub Copilot and GitHub Copilot Chat aid developers in modernizing applications?
+A. GitHub Copilot can directly convert legacy applications into cloud-native architectures.
+B. GitHub Copilot can suggest modern programming patterns based on your code.
+C. GitHub Copilot can create and deploy full-stack applications based on a single query.
+D. GitHub Copilot can refactor applications to align with upcoming standards.
+->B
+=> GitHub Copilot và GitHub Copilot Chat có thể hỗ trợ các nhà phát triển hiện đại hóa ứng dụng bằng cách nào?
+A. GitHub Copilot có thể trực tiếp chuyển đổi các ứng dụng cũ (legacy) thành các kiến trúc đám mây bản địa (cloud-native).
+B. GitHub Copilot có thể đề xuất các mẫu lập trình hiện đại dựa trên mã nguồn hiện tại của bạn.
+C. GitHub Copilot có thể tạo và triển khai các ứng dụng full-stack chỉ dựa trên một câu hỏi duy nhất.
+D. GitHub Copilot có thể tối ưu cấu trúc các ứng dụng để phù hợp với các tiêu chuẩn sắp tới.
+________________________________________
+What does GitHub Copilot provide when creating unit tests for specific conditions?
+A. It provides a user interface for manually writing tests.
+B. It automatically runs the tests and provides the results.
+C. It suggests completions and generates tests based on the code context.
+D. It creates a full test suite without any user input.
+->C
+=> GitHub Copilot cung cấp những gì khi tạo kiểm thử đơn vị cho các điều kiện cụ thể?
+A. Nó cung cấp một giao diện người dùng để viết các bài kiểm thử theo cách thủ công.
+B. Nó tự động chạy các bài kiểm thử và cung cấp kết quả.
+C. Nó gợi ý phần hoàn thành mã và tạo các bài kiểm thử dựa trên ngữ cảnh của code.
+D. Nó tạo ra một bộ kiểm thử đầy đủ mà không cần bất kỳ đầu vào nào từ người dùng.
+________________________________________
+How does GitHub Copilot Chat help to fix security issues in your codebase?
+A. By enforcing strict coding standards that prevent the introduction of vulnerabilities.
+B. By providing detailed reports on the security vulnerabilities present in the codebase.
+C. By annotating the given suggestions with known vulnerability patterns.
+D. By automatically refactoring the entire codebase to remove vulnerabilities.
+->C
+=> GitHub Copilot Chat giúp sửa các lỗi bảo mật trong cơ sở mã nguồn của bạn như thế nào?
+A. Bằng cách thực thi các tiêu chuẩn mã hóa nghiêm ngặt giúp ngăn chặn việc xuất hiện các lỗ hổng.
+B. Bằng cách cung cấp các báo cáo chi tiết về các lỗ hổng bảo mật hiện có trong cơ sở mã nguồn.
+C. Bằng cách chú thích các gợi ý được đưa ra với các mẫu lỗ hổng bảo mật đã biết.
+D. Bằng cách tự động cấu trúc lại (refactor) toàn bộ cơ sở mã nguồn để loại bỏ các lỗ hổng.
+________________________________________
+How does GitHub Copilot assist developers in reducing the amount of manual boilerplate code they write?
+A. By engaging in real-time collaboration with multiple developers to write boilerplate code.
+B. By predicting future coding requirements and pre-emptively generating boilerplate code.
+C. By refactoring the entire codebase to eliminate boilerplate code without developer input.
+D. By suggesting code snippets that can be reused across different parts of the project.
+->D
+=> GitHub Copilot hỗ trợ các nhà phát triển giảm lượng mã mẫu (boilerplate code) thủ công mà họ phải viết bằng cách nào?
+A. Bằng cách tham gia cộng tác trực tiếp trong thời gian thực với nhiều lập trình viên để viết mã mẫu.
+B. Bằng cách dự đoán các yêu cầu code trong tương lai và chủ động tạo trước mã mẫu.
+C. Bằng cách refactor toàn bộ cơ sở mã nguồn để loại bỏ mã mẫu mà không cần lập trình viên can thiệp.
+D. Bằng cách đề xuất các đoạn mã có thể được tái sử dụng trên các phần khác nhau của dự án.
+________________________________________
+How does GitHub Copilot typically handle code suggestions that involve deprecated features or syntax of programming languages?
+A. GitHub Copilot automatically updates deprecated features in its suggestions to the latest version
+B. GitHub Copilot may suggest deprecated syntax or features if they are present in its training data.
+C. GitHub Copilot always filters out deprecated elements to promote the use of current standards.
+D. GitHub Copilot rejects all prompts involving deprecated features to avoid compilation errors.
+->B
+=> GitHub Copilot thường xử lý các gợi ý code liên quan đến các tính năng hoặc cú pháp đã bị lỗi thời (deprecated) của các ngôn ngữ lập trình như thế nào?
+A. GitHub Copilot tự động cập nhật các tính năng đã lỗi thời trong các gợi ý của nó lên phiên bản mới nhất.
+B. GitHub Copilot có thể gợi ý cú pháp hoặc tính năng đã lỗi thời nếu chúng xuất hiện trong dữ liệu huấn luyện của nó.
+C. GitHub Copilot luôn lọc bỏ các thành phần lỗi thời để thúc đẩy việc sử dụng các tiêu chuẩn hiện hành.
+D. GitHub Copilot từ chối tất cả các câu lệnh liên quan đến các tính năng lỗi thời để tránh lỗi biên dịch.
+________________________________________
+What is a recommended practice to improve the performance of GitHub Copilot Chat?
+A. Limiting the prompt to coding questions or tasks to enhance the model's output quality
+B. Using Copilot Chat as a replacement for human programming.
+C. Ignoring secure coding and code review practices.
+D. Asking Copilot Chat to generate entire applications without any guidance.
+->A
+=> Một thực hành được khuyến nghị để cải thiện hiệu suất của GitHub Copilot Chat là gì?
+A. Giới hạn câu lệnh trong các câu hỏi hoặc tác vụ lập trình để nâng cao chất lượng đầu ra của mô hình.
+B. Sử dụng Copilot Chat như một sự thay thế hoàn toàn cho lập trình viên con người.
+C. Bỏ qua các thực hành lập trình an toàn và quy trình duyệt mã nguồn.
+D. Yêu cầu Copilot Chat tạo toàn bộ ứng dụng mà không cần bất kỳ sự hướng dẫn nào.
+________________________________________
+Which of the following is NOT a principle of effective prompt engineering for GitHub Copilot?
+A. Clarity - Focus on a single, well-defined task.
+B. Verbosity - Provide extensive and detailed descriptions.
+C. Specificity - Use clear and explicit instructions.
+D. Surround - Utilize descriptive filenames and keep related files open
+->B
+=> Điều nào sau đây KHÔNG phải là nguyên tắc của kỹ nghệ viết prompt hiệu quả cho GitHub Copilot?
+A. Sự rõ ràng (Clarity) - Tập trung vào một tác vụ duy nhất, được xác định rõ ràng.
+B. Sự dông dài (Verbosity) - Cung cấp các mô tả sâu rộng và quá chi tiết.
+C. Tính cụ thể (Specificity) - Sử dụng các hướng dẫn rõ ràng và tường minh.
+D. Bối cảnh xung quanh (Surround) - Sử dụng tên tệp mang tính mô tả và giữ các tệp liên quan luôn mở.
+________________________________________
+What percentage of developers said that GitHub Copilot helps them code faster?
+A. 70%
+B. 83%
+C. 65%
+D. 90%
+->D
+=> Bao nhiêu phần trăm lập trình viên nói rằng GitHub Copilot giúp họ viết code nhanh hơn?
+A. 70%
+B. 83%
+C. 65%
+D. 90%
+________________________________________
+Which of these advanced features aren't available in GitHub Copilot Enterprise but were available in GitHub Copilot Business?
+A. Copilot Chat Customized to your Codebase
+B. Copilot Pull Request Summaries
+C. Copilot Documentation Search and Summaries using Docsets
+D. None of the above
+->D
+=> Những tính năng nâng cao nào sau đây KHÔNG có sẵn trong GitHub Copilot Enterprise nhưng đã từng có sẵn trong GitHub Copilot Business?
+A. Copilot Chat được tùy chỉnh theo cơ sở mã nguồn của bạn
+B. Tính năng tóm tắt Pull Request của Copilot
+C. Tìm kiếm và tóm tắt tài liệu bằng cách sử dụng Docsets của Copilot
+D. Không có phương án nào ở trên (Tất cả các tính năng của Business đều có trong Enterprise)
+________________________________________
+How can organizations manage and utilize docsets within Copilot Enterprise to tailor code suggestions and improve development workflows?
+A. By using docsets to create custom collections of internal code and documentation.
+B. By using docsets to automatically generate code snippets.
+C. By using docsets to track developers' activity within a project.
+D. By using docsets to enforce coding standards.
+->A
+=> Các tổ chức có thể quản lý và sử dụng các bộ tài liệu (docsets) trong Copilot Enterprise như thế nào để tùy chỉnh các gợi ý code và cải thiện quy trình phát triển?
+A. Bằng cách sử dụng các docsets để tạo các bộ sưu tập tùy chỉnh gồm mã nguồn nội bộ và tài liệu hướng dẫn.
+B. Bằng cách sử dụng các docsets để tự động tạo ra các đoạn mã.
+C. Bằng cách sử dụng các docsets để theo dõi hoạt động của các lập trình viên trong một dự án.
+D. Bằng cách sử dụng các docsets để thực thi các tiêu chuẩn mã hóa.
+________________________________________
+What is ghost text in GitHub Copilot?
+A. Ghost text in GitHub Copilot are suggestions that appear in your text editor as you type.
+B. Ghost text in GitHub Copilot are options used when typing to provide suggestions.
+C. Ghost text in GitHub Copilot involves using prompts and natural language questions within your code or documentation.
+D. Ghost text in GitHub Copilot is a feature that automatically deletes unused code.
+->A
+=> Ghost text (văn bản bóng mờ) trong GitHub Copilot là gì?
+A. Ghost text trong GitHub Copilot là các gợi ý xuất hiện mờ ngay trong trình chỉnh sửa văn bản khi bạn đang gõ phím.
+B. Ghost text trong GitHub Copilot là các tùy chọn được sử dụng khi gõ để cung cấp các gợi ý.
+C. Ghost text trong GitHub Copilot liên quan đến việc sử dụng các câu lệnh và câu hỏi bằng ngôn ngữ tự nhiên bên trong mã nguồn hoặc tài liệu của bạn.
+D. Ghost text trong GitHub Copilot là một tính năng tự động xóa mã nguồn không được sử dụng.
+________________________________________
+How do you access GitHub Copilot's inline chat?
+A. Access the inline chat by clicking on the chat icon in the left sidebar of Visual Studio Code.
+B. Use Ctrl+i on Windows or Command+i on a Mac to open the inline chat.
+C. Access the inline chat by using Alt+i on Windows or Option+i on a Mac.
+D. Type "/chat" anywhere in your code to open the inline chat.
+->B
+=> Làm thế nào để bạn truy cập vào cửa sổ chat tích hợp (inline chat) của GitHub Copilot?
+A. Truy cập inline chat bằng cách nhấp vào biểu tượng chat ở thanh bên trái của Visual Studio Code.
+B. Sử dụng tổ hợp phím Ctrl + I trên Windows hoặc Command + I trên máy Mac để mở inline chat.
+C. Truy cập inline chat bằng cách sử dụng tổ hợp phím Alt + I trên Windows hoặc Option + I trên máy Mac.
+D. Gõ từ khóa "/chat" ở bất kỳ vị trí nào trong code của bạn để mở inline chat.
+________________________________________
+What are the benefits of using implicit prompts with slash commands in inline chat for fixing code issues with GitHub Copilot?
+A. Implicit prompts help enforce a consistent naming convention and syntax based on best practices within Visual Studio Code projects for improved readability.
+B. Implicit prompts help get better responses from GitHub Copilot without writing longer prompts, making it easier to interact and fix code issues.
+C. Implicit prompts help detect security vulnerabilities and potential malicious activities within Visual Studio Code projects for increased safety.
+D. Implicit prompts automatically refactor your code to follow design patterns.
+->B
+=> Lợi ích của việc sử dụng prompt ngầm định (implicit prompts) với các lệnh gạch chéo trong inline chat để sửa các lỗi code bằng GitHub Copilot là gì?
+A. Prompt ngầm định giúp thực thi một quy ước đặt tên và cú pháp nhất quán dựa trên các thực hành tốt nhất trong các dự án VS Code để cải thiện khả năng đọc.
+B. Prompt ngầm định giúp nhận được câu trả lời tốt hơn từ GitHub Copilot mà không cần viết các câu lệnh dài hơn, giúp tương tác và sửa lỗi dễ dàng hơn.
+C. Prompt ngầm định giúp phát hiện các lỗ hổng bảo mật và các hoạt động độc hại tiềm ẩn trong các dự án VS Code để tăng độ an toàn.
+D. Prompt ngầm định tự động tối ưu cấu trúc (refactor) mã nguồn của bạn để tuân theo các mẫu thiết kế.
+________________________________________
+What functionality isn't supported in GitHub Copilot for Individuals?
+A. VPN Proxy support via self-signed certificates
+B. Offers multi-line function suggestions
+C. Editor integration
+D. Blocks suggestions matching public code
+->A
+=> Chức năng nào không được hỗ trợ trong GitHub Copilot cho Cá nhân (Individuals)?
+A. Hỗ trợ VPN Proxy thông qua các chứng chỉ tự ký (self-signed certificates)
+B. Cung cấp các gợi ý hàm nhiều dòng (multi-line)
+C. Tích hợp trực tiếp vào trình biên tập mã nguồn (Editor integration)
+D. Chặn các gợi ý trùng khớp với mã nguồn công khai (public code)
+________________________________________
+What are the two ways to generate code line completions using GitHub Copilot?
+A. Generate completions from a code line and from a code file.
+B. Generate completions from a comment and from a code line.
+C. Generate completions from a comment and from a prompt.
+D. Generate completions from a function name and from a variable name.
+->B
+=> Hai cách để tạo các phần hoàn thiện dòng mã (code line completions) bằng cách sử dụng GitHub Copilot là gì?
+A. Tạo phần hoàn thiện từ một dòng mã và từ một tệp mã.
+B. Tạo phần hoàn thiện từ một dòng bình luận (comment) và từ một dòng mã đang viết dở.
+C. Tạo phần hoàn thiện từ một dòng bình luận và từ một câu lệnh (prompt).
+D. Tạo phần hoàn thiện từ một tên hàm và từ một tên biến.
+________________________________________
+How can GitHub Copilot Chat assist when encountering an error in the code?
+A. It can explain the cause of the error and suggest ways to fix it.
+B. It can prevent errors from occurring in the first place.
+C. It can automatically fix the error without any user interaction.
+D. It can run a series of automated tests to isolate the error.
+->A
+=> GitHub Copilot Chat có thể hỗ trợ như thế nào khi gặp lỗi trong code?
+A. Nó có thể giải thích nguyên nhân gây ra lỗi và đề xuất các cách để khắc phục lỗi đó.
+B. It can prevent errors from occurring in the first place.
+C. Nó có thể tự động sửa lỗi mà không cần bất kỳ sự tương tác nào của người dùng.
+D. Nó có thể chạy một chuỗi các bài kiểm thử tự động để cô lập lỗi.
+________________________________________
+How does GitHub Copilot Chat propose fixes for bugs in your code?
+A. By running automated tests and identifying the root cause.
+B. By suggesting code snippets and solutions based on the context of the error or issue.
+C. By comparing your code with a database of known bug patterns.
+D. By simulating various input scenarios to detect edge cases.
+->B
+=> GitHub Copilot Chat đề xuất các bản sửa lỗi (fixes) cho các lỗi trong mã của bạn như thế nào?
+A. Bằng cách chạy các bài kiểm thử tự động và xác định nguyên nhân cốt lõi.
+B. Bằng cách đề xuất các đoạn mã và giải pháp dựa trên ngữ cảnh xảy ra lỗi hoặc vấn đề.
+C. Bằng cách so sánh code của bạn với một cơ sở dữ liệu gồm các mẫu lỗi đã biết.
+D. Bằng cách mô phỏng các tình huống đầu vào khác nhau để phát hiện các trường hợp biên.
+________________________________________
+How can GitHub Copilot Chat be used in the context of project documentation?
+A. To generate specific sections of the project documentation, such as the project overview, requirements, constraints, dependencies, and summary.
+B. To communicate with the project stakeholders and gather their requirements.
+C. To automatically write the entire codebase for the project.
+D. To create visual diagrams and charts for the documentation.
+->A
+=> GitHub Copilot Chat có thể được sử dụng như thế nào trong ngữ cảnh của tài liệu dự án?
+A. Để tạo các phần cụ thể của tài liệu dự án, chẳng hạn như tổng quan dự án, yêu cầu, ràng buộc, các thành phần phụ thuộc và bản tóm tắt.
+B. Để giao tiếp với các bên liên quan của dự án (stakeholders) và thu thập yêu cầu của họ.
+C. Để tự động viết toàn bộ cơ sở mã nguồn cho dự án.
+D. Để tạo các sơ đồ trực quan và biểu đồ cho tài liệu.
+________________________________________
+What are slash commands used for in GitHub Copilot?
+A. Slash commands are used to format your codebase according to best practices.
+B. Slash commands are used to debug code and detect security vulnerabilities within your projects
+C. Slash commands are shortcuts to quickly solve common development tasks within the chat or inline pane.
+D. Slash commands are used to switch between different programming languages.
+->C
+=> Các lệnh gạch chéo (slash commands) trong GitHub Copilot được dùng để làm gì?
+A. Các lệnh gạch chéo được sử dụng để định dạng cơ sở mã nguồn của bạn theo các thực hành tốt nhất.
+B. Các lệnh gạch chéo được sử dụng để gỡ lỗi code và phát hiện các lỗ hổng bảo mật trong các dự án của bạn.
+C. Các lệnh gạch chéo là các phím tắt để nhanh chóng giải quyết các tác vụ phát triển phổ biến trong khung chat hoặc bảng điều khiển inline chat.
+D. Các lệnh gạch chéo được sử dụng để chuyển đổi giữa các ngôn ngữ lập trình khác nhau.
+________________________________________
+What are the benefits of using agents like '@terminal' or '@workspace' when interacting with GitHub Copilot?
+A. Agents in Visual Studio Code help you ask questions within a specific context, allowing for more precise and relevant answers from GitHub Copilot.
+B. Agents help enforce a consistent code format based on best practices within Visual Studio Code for improved readability.
+C. Agents provide extra security features for detecting vulnerabilities and intrusions within Visual Studio Code projects.
+D. Agents automatically optimize your code for better performance.
+->A
+=> Lợi ích của việc sử dụng các tác tử (agents) như '@terminal' hoặc '@workspace' khi tương tác với GitHub Copilot là gì?
+A. Các tác tử trong VS Code giúp bạn đặt câu hỏi trong một ngữ cảnh cụ thể, cho phép GitHub Copilot đưa ra câu trả lời chính xác và phù hợp hơn.
+B. Các tác tử giúp thực thi một định dạng code nhất quán dựa trên các thực hành tốt nhất trong VS Code nhằm cải thiện khả năng đọc.
+C. Các tác tử cung cấp các tính năng bảo mật bổ sung để phát hiện các lỗ hổng và xâm nhập trong các dự án VS Code.
+D. Các tác tử tự động tối ưu hóa code của bạn để đạt hiệu suất tốt hơn.
+________________________________________
+Which GitHub Copilot plan could an Azure DevOps organization use without requiring a GitHub Enterprise license?
+A. GitHub Copilot Enterprise
+B. GitHub Copilot for Azure DevOps
+C. Copilot Teams
+D. GitHub Copilot Individual
+->B
+=> Gói GitHub Copilot nào mà một tổ chức Azure DevOps có thể sử dụng mà không cần giấy phép GitHub Enterprise?
+A. GitHub Copilot Enterprise
+B. GitHub Copilot cho Azure DevOps
+C. Copilot Teams
+D. GitHub Copilot Individual
+________________________________________
+When using GitHub Copilot Chat to generate unit tests, which slash command would you use?
+A. /create-tests
+B. /generate-tests
+C. /tests
+D. /init-tests
+->C
+=> Khi sử dụng GitHub Copilot Chat để tạo các bài kiểm thử đơn vị (unit tests), bạn sẽ sử dụng lệnh gạch chéo nào?
+A. /create-tests
+B. /generate-tests
+C. /tests
+D. /init-tests
+________________________________________
+If you are working on open source projects, GitHub Copilot Individual can be paid:
+A. Through an invoice or a credit card
+B. Through an Azure Subscription
+C. Based on the payment method in your user profile
+D. N/A - Copilot Individual is a free service for all open source projects
+->D
+=> Nếu bạn đang làm việc trong các dự án mã nguồn mở, GitHub Copilot Individual có thể được thanh toán:
+A. Thông qua hóa đơn hoặc thẻ tín dụng
+B. Thông qua một gói đăng ký Azure (Azure Subscription)
+C. Dựa trên phương thức thanh toán trong hồ sơ người dùng của bạn
+D. Không áp dụng - Copilot Individual là dịch vụ miễn phí cho tất cả các dự án mã nguồn mở đã được xác minh
+________________________________________
+How can GitHub Copilot be limited when it comes to suggesting unit tests?
+A. GitHub copilot can generate all types of unit tests, including those for edge cases and complex integration scenarios
+B. GitHub Copilot primarily suggests basic unit tests that focus on core functionalities, often requiring additional input from developers for comprehensive coverage.
+C. GitHub Copilot can handle any complexity in code and automatically generate appropriate unit tests.
+D. GitHub Copilot's limitations in generating unit tests can vary based on the IDE version you are using.
+->B
+=> GitHub Copilot có thể bị hạn chế như thế nào khi đưa ra gợi ý về kiểm thử đơn vị?
+A. GitHub Copilot có thể tạo ra tất cả các loại kiểm thử đơn vị, bao gồm cả các trường hợp biên và các kịch bản tích hợp phức tạp.
+B. GitHub Copilot chủ yếu gợi ý các bài kiểm thử đơn vị cơ bản tập trung vào các chức năng cốt lõi, thường đòi hỏi lập trình viên nhập thêm thông tin ngữ cảnh để bao phủ toàn diện.
+C. GitHub Copilot có thể xử lý bất kỳ độ phức tạp nào trong mã nguồn và tự động tạo ra các bài kiểm thử đơn vị phù hợp.
+D. Các hạn chế của GitHub Copilot trong việc tạo kiểm thử đơn vị có thể thay đổi tùy thuộc vào phiên bản IDE bạn đang sử dụng.
+________________________________________
+What role does chat history play in GitHub Copilot's code suggestions?
+A. Chat history is used to train the GitHub Copilot model in real-time.
+B. Chat history provides context to GitHub Copilot, improving the relevance and accuracy of its code suggestions.
+C. Chat history is stored and shared with other users to enhance collaboration.
+D. Chat history is irrelevant to GitHub Copilot and does not affect its functionality.
+->B
+=> Lịch sử trò chuyện đóng vai trò gì trong các gợi ý mã nguồn của GitHub Copilot?
+A. Lịch sử trò chuyện được sử dụng để huấn luyện mô hình GitHub Copilot theo thời gian thực.
+B. Lịch sử trò chuyện cung cấp ngữ cảnh cho GitHub Copilot, giúp cải thiện mức độ liên quan và tính chính xác của các gợi ý code.
+C. Lịch sử trò chuyện được lưu trữ và chia sẻ với những người dùng khác để tăng cường cộng tác.
+D. Lịch sử trò chuyện không liên quan đến GitHub Copilot và không ảnh hưởng đến chức năng của nó.
+________________________________________
+What is Best way to share feedback about GitHub Copilot Chat on GitHub Mobile?
+A. The feedback section on the GitHub website
+B. By tweeting at GitHub’s official X (previously known as Twitter) account.
+C. Use the emojis in the Copilot Chat interface.
+D. The Settings menu in the GitHub Mobile app.
+->C
+=> Cách tốt nhất để chia sẻ phản hồi về GitHub Copilot Chat trên ứng dụng GitHub Mobile là gì?
+A. Phần phản hồi trên trang web chính thức của GitHub
+B. Bằng cách đăng bài nhắc tên tài liệu X (Twitter) chính thức của GitHub
+C. Sử dụng các biểu tượng cảm xúc (emojis) trực tiếp trong giao diện Copilot Chat
+D. Menu Cài đặt (Settings) trong ứng dụng GitHub Mobile
+________________________________________
+When can GitHub Copilot still use content that was excluded using content exclusion?
+A. If the contents of an excluded file are referenced in code that is not excluded, for example function calls.
+B. When the repository level settings allow overrides by the user.
+C. If the content exclusion was configured at the enterprise level, and is overwritten at the organization level.
+D. When the user prompts with @workspace.
+->A
+=> Khi nào GitHub Copilot vẫn có thể sử dụng nội dung đã bị loại trừ bằng tính năng loại trừ nội dung (content exclusion)?
+A. Nếu nội dung của một tệp bị loại trừ được tham chiếu trong đoạn mã không bị loại trừ, ví dụ như thông qua các lời gọi hàm.
+B. Khi các cài đặt ở cấp độ kho lưu trữ cho phép người dùng ghi đè (override).
+C. Nếu cấu hình loại trừ nội dung được thực hiện ở cấp doanh nghiệp, và bị ghi đè ở cấp tổ chức.
+D. Khi người dùng sử dụng câu lệnh với tác tử @workspace.
+________________________________________
+What is the correct way to exclude specific files from being used by GitHub Copilot Business during code suggestions?
+A. Modify the .gitignore file to include the specific files.
+B. Add the specific files to a copilot.ignore file.
+C. Use the GitHub Copilot settings in the user interface to exclude files.
+D. Rename the files to include the suffix _no_copilot.
+->C
+=> Cách chính xác để loại trừ các tệp cụ thể khỏi việc sử dụng bởi GitHub Copilot Business trong các gợi ý mã nguồn là gì?
+A. Sửa đổi tệp .gitignore để đưa vào các tệp cụ thể đó.
+B. Thêm các tệp cụ thể vào một tệp cấu hình copilot.ignore.
+C. Sử dụng các thiết lập GitHub Copilot trong giao diện người dùng để thực hiện loại trừ tệp.
+D. Đổi tên các tệp để thêm hậu tố _no_copilot vào sau tên tệp.
+________________________________________
+How does GitHub Copilot Enterprise assist in code reviews during the pull request process?
+A. It automatically merges pull requests after an automated review.
+B. It generates a prose summary and a bulleted list of key changes for pull requests.
+C. It can validate the accuracy of the changes in the pull request.
+D. It can answer questions about the changeset of the pull request.
+->B,D
+=> GitHub Copilot Enterprise hỗ trợ như thế nào trong việc duyệt mã (code reviews) trong quá trình tạo pull request?
+A. Nó tự động gộp (merge) pull request sau khi hoàn thành một lượt duyệt tự động.
+B. Nó tạo ra một văn bản tóm tắt ngắn gọn và một danh sách dạng dấu đầu dòng về các thay đổi chính của pull request.
+C. Nó có thể xác thực độ chính xác tuyệt đối của các thay đổi trong pull request.
+D. Nó có thể trả lời các câu hỏi về tập hợp các thay đổi (changeset) của pull request đó.
+________________________________________
+Why might a Generative AI tool create inaccurate outputs?
+A. The Gen AI tool is overloaded with too many requests at once.
+B. The Gen AI tool is experiencing downtime and is not fully recovered.
+C. The Gen AI tool is programmed with a focus on creativity over factual accuracy.
+D. The training data might contain biases or inconsistencies.
+->D
+=> Tại sao một công cụ AI tạo sinh lại có thể tạo ra các kết quả đầu ra không chính xác?
+A. Công cụ Gen AI đang bị quá tải với quá nhiều yêu cầu cùng một lúc.
+B. Công cụ Gen AI đang gặp sự cố gián đoạn (downtime) và chưa phục hồi hoàn toàn.
+C. Công cụ Gen AI được lập trình ưu tiên tập trung vào tính sáng tạo hơn là tính chính xác của dữ kiện.
+D. Dữ liệu huấn luyện có thể chứa các định kiến, lỗi hoặc sự không nhất quán.
+________________________________________
+What configuration needs to be set to get help from Microsoft and GitHub protecting against IP infringement while using GitHub Copilot?
+A. Enforce blocking of MIT or GPL licensed code
+B. Suggestions matching public code to 'blocked'
+C. You need to check code suggestions yourself before accepting
+D. Enable GitHub Copilot license checking
+->B
+=> Cấu hình nào cần được thiết lập để nhận được sự hỗ trợ từ Microsoft và GitHub nhằm bảo vệ chống lại các hành vi xâm phạm quyền sở hữu trí tuệ khi sử dụng GitHub Copilot?
+A. Bắt buộc chặn mã nguồn có giấy phép MIT hoặc GPL
+B. Thiết lập mục các gợi ý trùng khớp với mã nguồn công khai thành 'blocked' (bị chặn)
+C. Bạn phải tự mình kiểm tra các gợi ý code trước khi chấp nhận chúng
+D. Bật tính năng kiểm tra giấy phép của GitHub Copilot
+________________________________________
+How can you use GitHub Copilot to get inline suggestions for refactoring your code?
+A. By adding comments to your code and triggering a suggestion.
+B. By highlighting the code you want to fix, right-clicking, and
+C. By running the gh copilot fix command.
+D. By using the "/fix" command in GitHub Copilot in-line chat.
+E. By highlighting the code, you want to fix, right-clicking, and
+->A,D
+=> Làm thế nào để bạn sử dụng GitHub Copilot nhằm nhận các gợi ý tích hợp trực tiếp (inline suggestions) cho việc tối ưu cấu trúc mã nguồn (refactoring)?
+A. Bằng cách thêm các bình luận (comments) vào code của bạn để kích hoạt một gợi ý mới.
+B. Bằng cách bôi đen đoạn mã bạn muốn sửa, nhấn chuột phải và...
+C. Bằng cách chạy lệnh gh copilot fix trong terminal.
+D. Bằng cách sử dụng lệnh "/fix" trong thanh công cụ inline chat của GitHub Copilot.
+E. Bằng cách bôi đen đoạn mã bạn muốn sửa, nhấn chuột phải và...
+________________________________________
+What limitation should developers keep in mind when using GitHub Copilot?
+A. Copilot requires a Windows operating system
+B. Suggestions may include insecure or deprecated patterns
+C. Copilot guarantees 100% test coverage
+D. Only works for Python and JavaScript
+->B
+=> Hạn chế nào lập trình viên cần lưu ý khi sử dụng GitHub Copilot?
+A. Copilot yêu cầu hệ điều hành Windows để hoạt động
+B. Các gợi ý có thể bao gồm các mẫu mã nguồn không an toàn hoặc đã bị lỗi thời
+C. Copilot đảm bảo độ bao phủ kiểm thử đạt 100%
+D. Chỉ hoạt động với ngôn ngữ Python và JavaScript
+________________________________________
+What content can be configured to be excluded with content exclusions?
+A. Repositories
+B. Lines in files
+C. Gists
+D. Folders
+E. Files
+->A,D,E
+=> Những nội dung nào có thể cấu hình để loại trừ bằng tính năng loại trừ nội dung (content exclusions)?
+A. Các kho lưu trữ (Repositories)
+B. Các dòng cụ thể trong tệp
+C. Các Gist cá nhân
+D. Các thư mục (Folders)
+E. Các tệp tin (Files)
+________________________________________
+What method can a developer use to generate sample data with GitHub Copilot?
+A. Utilizing GitHub Copilot's ability to create fictitious information from patterns in training data
+B. Leveraging GitHub Copilot's ability to independently initiate and manage data storage services.
+C. Utilize GitHub Copilot's capability to directly access and use databases to create sample data.
+D. Leveraging GitHub Copilot's suggestions to create data based on API documentation in the repository.
+->A,D
+=> Phương pháp nào một lập trình viên có thể sử dụng để tạo dữ liệu mẫu (sample data) bằng GitHub Copilot?
+A. Sử dụng khả năng của GitHub Copilot để tạo thông tin mô phỏng/giả lập từ các khuôn mẫu có sẵn trong dữ liệu huấn luyện.
+B. Tận dụng khả năng của GitHub Copilot để độc lập khởi tạo và quản lý các dịch vụ lưu trữ dữ liệu.
+C. Sử dụng khả năng của GitHub Copilot để truy cập trực tiếp và sử dụng các cơ sở dữ liệu nhằm tạo dữ liệu mẫu.
+D. Tận dụng các gợi ý của GitHub Copilot để tạo dữ liệu dựa trên tài liệu API có sẵn trong kho lưu trữ.
+________________________________________
+Which REST API endpoint is used to modify details about a GitHub Copilot Business subscription?
+A. Add teams to the Copilot subscription for an organization
+B. Upgrade or downgrade the subscription tier
+C. Migrate Copilot seat assignments between GitHub organizations
+D. Reassign Copilot seats base on GitHub repository size
+E. Remove teams from the Copilot subscription for an organization
+->A,E
+=> Điểm cuối REST API nào được sử dụng để sửa đổi thông tin chi tiết về gói đăng ký GitHub Copilot Business?
+A. Thêm các nhóm (teams) vào gói đăng ký Copilot của một tổ chức
+B. Nâng cấp hoặc hạ cấp bậc của gói đăng ký
+C. Di chuyển các quyền sử dụng Copilot giữa các tổ chức GitHub khác nhau
+D. Phân bổ lại vị trí sử dụng Copilot dựa trên quy mô kho lưu trữ GitHub
+E. Loại bỏ các nhóm (teams) ra khỏi gói đăng ký Copilot của một tổ chức
+________________________________________
+Which of the following scenarios best describes the intended use ofGitHub Copilot Chat as a tool?
+A. A complete replacement for developers generating code.
+B. A productivity tool that provides suggestions, but relying on human judgment.
+C. A solution for software development, requiring no additional input or oversight.
+D. A tool solely designed for debugging and error correction.
+->B
+=> Kịch bản nào sau đây mô tả tốt nhất mục đích sử dụng dự kiến của GitHub Copilot Chat như một công cụ hỗ trợ?
+A. Một sự thay thế hoàn toàn cho lập trình viên trong việc tạo mã nguồn.
+B. Một công cụ tăng năng suất cung cấp các gợi ý, nhưng phụ thuộc hoàn toàn vào đánh giá của con người.
+C. Một giải pháp toàn diện cho phát triển phần mềm, không yêu cầu thêm đầu vào hoặc sự giám sát nào.
+D. Một công cụ chỉ được thiết kế duy nhất cho mục đích gỡ lỗi và sửa lỗi.
+________________________________________
+Which principle emphasizes that AI systems should be understandable and provide clear information on how they work?
+A. Fairness
+B. Transparency
+C. Inclusiveness
+D. Accountability
+->B
+=> Nguyên tắc nào nhấn mạnh rằng hệ thống AI phải dễ hiểu và cung cấp thông tin rõ ràng về cách chúng hoạt động?
+A. Sự công bằng (Fairness)
+B. Tính minh bạch (Transparency)
+C. Tính toàn diện/Hòa nhập (Inclusiveness)
+D. Trách nhiệm giải trình (Accountability)
+________________________________________
+Where is the proxy service hosted?
+A. Self hosted
+B. Amazon Web Service
+C. Microsoft Azure
+D. Google Cloud Platform
+->C
+=> Dịch vụ proxy được lưu trữ ở đâu?
+A. Tự lưu trữ (Self-hosted)
+B. Dịch vụ đám mây AWS
+C. Nền tảng Microsoft Azure
+D. Nền tảng Google Cloud Platform
+________________________________________
+What are two techniques to improve prompts to GitHub Copilot?
+A. Provide specific success criteria
+B. Provide all information about the utilized files
+C. Provide insight on where to get the content from to get a response
+D. Provide links to supporting documentation
+->A,C
+=> Hai kỹ thuật nào giúp cải thiện các câu lệnh (prompts) gửi tới GitHub Copilot?
+A. Cung cấp các tiêu chí thành công cụ thể (specific success criteria)
+B. Cung cấp tất cả thông tin về các tệp được sử dụng
+C. Cung cấp thông tin chi tiết về nơi lấy nội dung để nhận phản hồi chính xác
+D. Cung cấp các liên kết dẫn đến tài liệu hỗ trợ bên ngoài
+________________________________________
+What is the Benefit of using custom models in GitHub Copilot?
+A. Responses are faster to produce and appear sooner
+B. Responses use practices and patterns in your repositories
+C. Responses use the organization's LLM engine
+D. Responses are guaranteed to be correct
+->B
+=> Lợi ích của việc sử dụng các mô hình tùy chỉnh (custom models) trong GitHub Copilot là gì?
+A. Các phản hồi được tạo ra nhanh hơn và xuất hiện sớm hơn.
+B. Các phản hồi áp dụng đúng theo các thực hành và khuôn mẫu có sẵn trong các kho lưu trữ của bạn.
+C. Các phản hồi sử dụng công cụ mô hình LLM riêng biệt của tổ chức bạn.
+D. Các phản hồi được đảm bảo chính xác 100%.
+________________________________________
+Which GitHub Copilot plan allows for prompt and suggestion collection?
+A. GitHub Copilot Individuals
+B. GitHub Copilot Business
+C. GitHub Copilot Enterprise
+D. GitHub Copilot Codespace
+->C
+=> Gói GitHub Copilot nào cho phép thu thập câu lệnh (prompts) và gợi ý (suggestions)?
+A. GitHub Copilot Individuals
+B. GitHub Copilot Business
+C. GitHub Copilot Enterprise
+D. GitHub Copilot Codespace
+________________________________________
+How can GitHub Copilot help when learning a new programming language?
+A. GitHub Copilot Chat can provide guidance and support for common coding tasks and challenges in the targeted programming language.
+B. GitHub Copilot's /understand command will help GitHub Copilot to understand code written in a targeted programming language.
+C. GitHub Copilot can provide contextualized code suggestions and answer sources from an organization's documentation.
+D. GitHub Copilot can convert comments into code to grasp the syntax and nuances of a new programming language.
+->A,D
+=> GitHub Copilot có thể giúp ích như thế nào khi học một ngôn ngữ lập trình mới?
+A. GitHub Copilot Chat có thể cung cấp hướng dẫn và hỗ trợ cho các tác vụ lập trình phổ biến và các thách thức trong ngôn ngữ lập trình mục tiêu.
+B. Lệnh /understand của GitHub Copilot sẽ giúp GitHub Copilot hiểu mã nguồn được viết bằng ngôn ngữ lập trình mục tiêu.
+C. GitHub Copilot có thể cung cấp các gợi ý code theo ngữ cảnh và trả lời các nguồn từ tài liệu của tổ chức.
+D. GitHub Copilot có thể chuyển đổi các bình luận thành code để giúp bạn nắm bắt cú pháp và các sắc thái của một ngôn ngữ lập trình mới.
+________________________________________
+Which of the following is the correct way to access the audit log events for GitHub Copilot Business?
+A. Navigate to the Security tab in the organization's GitHub settings
+B. Navigate to the Insights tab in the repository settings
+C. Use the Audit log section in the organization's GitHub settings
+D. Use the Code tab in the GitHub repository
+->C
+=> Cách nào sau đây là chính xác để truy cập các sự kiện nhật ký kiểm tra (audit log) cho GitHub Copilot Business?
+A. Điều hướng đến tab Bảo mật (Security) trong phần cài đặt GitHub của tổ chức
+B. Điều hướng đến tab Thông tin chuyên sâu (Insights) trong cài đặt kho lưu trữ
+C. Sử dụng mục Nhật ký kiểm tra (Audit log) trong phần cài đặt GitHub của tổ chức
+D. Sử dụng tab Code trong kho lưu trữ GitHub hiện tại
+________________________________________
+What should developers consider when relying on GitHub Copilot for generating code that involves statistical analysis?
+A. GitHub Copilot can independently verify the statistical significance of results.
+B. GitHub Copilot's suggestions are based on statistical trends may not always apply accurately to specific datasets.
+C. GitHub Copilot will automatically correct any statistical errors found in the user's initial code.
+D. GitHub Copilot can design new statistical methods that have not been previously documented
+->B
+=> Các lập trình viên nên cân nhắc điều gì khi dựa vào GitHub Copilot để tạo code liên quan đến phân tích thống kê?
+A. GitHub Copilot có thể tự mình độc lập xác minh ý nghĩa thống kê của các kết quả đầu ra.
+B. Các gợi ý của GitHub Copilot dựa trên các xu hướng mang tính thống kê chung, do đó có thể không phải lúc nào cũng áp dụng chính xác cho các tập dữ liệu cụ thể của bạn.
+C. GitHub Copilot sẽ tự động phát hiện và sửa bất kỳ lỗi thống kê nào tìm thấy trong mã ban đầu của người dùng.
+D. GitHub Copilot có thể tự thiết kế ra các phương pháp thống kê hoàn toàn mới chưa từng được ghi nhận trước đây.
+________________________________________
+What are the effects of content exclusions?
+A. The excluded content is not directly available to GitHub Copilot to use a context.
+B. GitHub Copilot suggestions are no longer available in the excluded files.
+C. The excluded content is no longer used while debugging the code.
+D. The IDE will not count coding suggestions in the excluded content.
+->A,B
+=> Các tác động của tính năng loại trừ nội dung (content exclusions) là gì?
+A. Nội dung bị loại trừ không hiển thị trực tiếp để GitHub Copilot sử dụng làm ngữ cảnh.
+B. Các gợi ý của GitHub Copilot không còn khả dụng bên trong các tệp đã bị loại trừ.
+C. Nội dung bị loại trừ không còn được sử dụng trong quá trình gỡ lỗi (debugging) mã nguồn.
+D. IDE sẽ không tính số lượng gợi ý lập trình trong phần nội dung bị loại trừ.
+________________________________________
+What is the process behind identifying public node matches when using a public code filter enabled in GitHub Copilot?
+A. Running code suggestions through filters designed to detect public code
+B. Comparing suggestions against public code using machine learning
+C. Analyzing the context and structure of the code being written
+D. Reviewing the user's browsing history to identify public repositories
+->A
+=> Quy trình đằng sau việc xác định các kết quả khớp mã nguồn công khai khi sử dụng bộ lọc mã công khai được bật trong GitHub Copilot là gì?
+A. Chạy các gợi ý code qua các bộ lọc được thiết kế đặc biệt để phát hiện mã nguồn công khai.
+B. So sánh các gợi ý với mã nguồn công khai bằng cách sử dụng các mô hình học máy độc độc lập.
+C. Phân tích ngữ cảnh và cấu trúc của mã nguồn đang được viết.
+D. Xem xét lịch sử duyệt web của người dùng để xác định các kho lưu trữ công khai.
+________________________________________
+Identify the right use cases where GitHub Copilot Chat is most effective. (Choose two.)
+A. Create a technical requirement specification from the business requirement documentation
+B. Explain a legacy COBOL code and translate the code to another language like C#
+C. Creation of a unit test scenario for newly developed Python code
+D. Creation of end-to-end performance testing scenarios for a web application
+->B,C
+=> Xác định các trường hợp sử dụng phù hợp mà GitHub Copilot Chat mang lại hiệu quả cao nhất. (Chọn hai.)
+A. Tạo một đặc tả yêu cầu kỹ thuật từ tài liệu yêu cầu nghiệp vụ (business requirements).
+B. Giải thích một đoạn mã nguồn COBOL cũ (legacy) và dịch đoạn mã đó sang một ngôn ngữ khác như C#.
+C. Tạo một kịch bản kiểm thử đơn vị cho mã nguồn Python mới được phát triển.
+D. Tạo các kịch bản kiểm thử hiệu năng đầu cuối (end-to-end performance testing) cho một ứng dụng web.
+________________________________________
+What GitHub Copilot pricing plan gives you access to your company’s knowledge bases?
+A. GitHub Copilot Individual
+B. GitHub Copilot Business
+C. GitHub Copilot Enterprise
+D. GitHub Copilot Professional
+->C
+=> Gói giá nào của GitHub Copilot cung cấp quyền truy cập vào các cơ sở tri thức (knowledge bases) của công ty bạn?
+A. GitHub Copilot Individual
+B. GitHub Copilot Business
+C. GitHub Copilot Enterprise
+D. GitHub Copilot Professional
+________________________________________
+What types of prompts or code snippets might be flagged by the GitHub Copilot toxicity filter? (Choose two.)
+A. Hate speech or discriminatory language (e.g., racial slurs, offensive stereotypes)
+B. Sexually suggestive or explicit content
+C. Code that contains logical errors or produces unexpected results
+D. Code comments containing strong opinions or criticisms
+->A,B
+=> Những loại câu lệnh (prompts) hoặc đoạn code nào có thể bị gắn cờ bởi bộ lọc nội dung độc hại (toxicity filter) của GitHub Copilot? (Chọn hai.)
+A. Ngôn từ kích động thù hận hoặc phân biệt đối xử (ví dụ: bôi nhọ chủng tộc, định kiến xúc phạm)
+B. Nội dung khiêu dâm hoặc gợi dục rõ ràng
+C. Mã chứa lỗi logic hoặc tạo ra kết quả không mong muốn
+D. Các bình luận mã nguồn chứa quan điểm mạnh mẽ hoặc những lời phê bình sâu sắc
+________________________________________
+What kind of insights can the GitHub Copilot usage metrics API provide to help evaluate the effectiveness of GitHub Copilot? (Choose two.)
+A. The API can generate detailed reports on code quality improvements made by GitHub Copitot.
+B. The API can track the number of code suggestions accepted and used in the organization.
+C. The API can refactor your code to improve productivity.
+D. The API can provide feedback on coding style and standards compliance.
+E. The API can provide Copilot Chat specific suggestions acceptance metrics.
+->B,E
+=> Loại thông tin chuyên sâu nào mà API chỉ số sử dụng GitHub Copilot có thể cung cấp để giúp đánh giá tính hiệu quả của GitHub Copilot? (Chọn hai.)
+A. API có thể tạo các báo cáo chi tiết về việc cải thiện chất lượng code do GitHub Copilot thực hiện.
+B. API có thể theo dõi số lượng gợi ý code đã được chấp nhận và sử dụng trong tổ chức.
+C. API có thể tối ưu cấu trúc lại mã nguồn để tăng năng suất công việc.
+D. API có thể cung cấp phản hồi về phong cách lập trình và mức độ tuân thủ tiêu chuẩn.
+E. API có thể cung cấp các chỉ số chấp nhận gợi ý riêng biệt dành cho Copilot Chat.
+________________________________________
+What is zero-shot prompting?
+A. Giving as little context to GitHub Copilot as possible
+B. Telling GitHub Copilot it needs to show only the correct answer
+C. Only giving GitHub Copilot a question as a prompt and no examples
+D. Giving GitHub Copilot examples of the problem you want to solve
+E. Giving GitHub Copilot examples of the algorithm and outcome you want to use
+->C
+=> Zero-shot prompting là gì?
+A. Cung cấp càng ít ngữ cảnh cho GitHub Copilot càng tốt.
+B. Yêu cầu GitHub Copilot chỉ được hiển thị câu trả lời chính xác nhất.
+C. Chỉ đưa ra một câu hỏi làm câu lệnh cho GitHub Copilot và không cung cấp bất kỳ ví dụ nào đi kèm.
+D. Cung cấp cho GitHub Copilot các ví dụ về vấn đề bạn muốn giải quyết.
+E. Cung cấp cho GitHub Copilot các ví dụ về thuật toán và kết quả đầu ra bạn muốn sử dụng.
+________________________________________
+How can GitHub Copilot assist with code refactoring tasks?
+A. GitHub Copilot can fix syntax errors without user input.
+B. GitHub Copilot can automatically rewrite code to follow best practices.
+C. GitHub Copilot can suggest refactoring improvements for better code quality.
+D. GitHub Copilot can remove unnecessary files from the project directory
+->C
+=> GitHub Copilot có thể hỗ trợ các tác vụ tối ưu cấu trúc mã nguồn (code refactoring) như thế nào?
+A. GitHub Copilot có thể tự sửa lỗi cú pháp mà không cần người dùng nhập thông tin.
+B. GitHub Copilot có thể tự động viết lại code để tuân theo các thực hành tốt nhất.
+C. GitHub Copilot có thể đề xuất các cải tiến refactor để mang lại chất lượng code tốt hơn.
+D. GitHub Copilot có thể xóa các tệp không cần thiết khỏi thư mục dự án.
+________________________________________
+What is a limitation of content exclusions?
+A. Content exclusions can be worked around as it is only available for Git repositories.
+B. Content exclusions can only be configured by an enterprise administrator.
+C. Content exclusions are only available in the GitHub Copilot individual plan.
+D. Repository administrators and organization owners cannot manage content exclusion settings.
+->A
+=> Hạn chế của tính năng loại trừ nội dung (content exclusions) là gì?
+A. Tính năng loại trừ nội dung có thể bị lách qua vì nó chỉ khả dụng cho các kho lưu trữ Git.
+B. Tính năng loại trừ nội dung chỉ có thể được cấu hình bởi một quản trị viên cấp doanh nghiệp.
+C. Tính năng loại trừ nội dung chỉ khả dụng trong gói GitHub Copilot cá nhân (Individual).
+D. Quản trị viên kho lưu trữ và chủ sở hữu tổ chức không thể quản lý cài đặt loại trừ nội dung.
+________________________________________
+What are the potential limitations of GitHub Copilot Chat?
+A. Limited training data
+B. Ability to handle complex code structures
+C. No biases in code suggestions
+D. Extensive support for all programming languages
+->A,B
+=> Các hạn chế tiềm ẩn của GitHub Copilot Chat là gì?
+A. Dữ liệu huấn luyện bị hạn chế
+B. Khả năng xử lý các cấu trúc mã nguồn phức tạp
+C. Không có định kiến trong các gợi ý code
+D. Hỗ trợ trên diện rộng cho tất cả các ngôn ngữ lập trình
+________________________________________
+Which Copilot Individual features are available when using a supported extension for Visual Studio, VS Code, or JetBrains IDEs?
+A. Code suggestions
+B. Chat
+C. Knowledge Base
+D. Pull Request Diff Analysis
+->A,B
+=> Những tính năng nào của Copilot Individual có sẵn khi sử dụng tiện ích mở rộng được hỗ trợ cho các IDE Visual Studio, VS Code, hoặc JetBrains?
+A. Gợi ý mã nguồn (Code suggestions)
+B. Trò chuyện (Chat)
+C. Cơ sở tri thức (Knowledge Base)
+D. Phân tích khác biệt trong Pull Request (Pull Request Diff Analysis)
+________________________________________
+What GitHub Copilot feature can be configured at the organization level to prevent GitHub Copilot suggesting public code?
+A. GitHub Copilot Chat in the IDE
+B. GitHub Copilot Chat in GitHub Mobile
+C. GitHub Copilot duplication detection filter
+D. GitHub Copilot access to Bing
+->C
+=> Tính năng nào của GitHub Copilot có thể được cấu hình ở cấp tổ chức để ngăn GitHub Copilot gợi ý mã nguồn công khai?
+A. Tính năng GitHub Copilot Chat trong IDE
+B. Tính năng GitHub Copilot Chat trên ứng dụng GitHub Mobile
+C. Bộ lọc phát hiện trùng lặp của GitHub Copilot (duplication detection filter)
+D. Quyền truy cập của GitHub Copilot vào công cụ tìm kiếm Bing
+________________________________________
+Which of the following is a risk associated with using AI?
+A. AI algorithms are incapable of perpetuating existing biases.
+B. AI systems can sometimes make decisions that are difficult to interpret.
+C. AI eliminates the need for data privacy regulations.
+D. AI replaces the need for developer opportunities in most fields.
+->B
+=> Rủi ro nào sau đây liên quan đến việc sử dụng AI?
+A. Các thuật toán AI hoàn toàn không có khả năng duy trì hoặc kéo dài các định kiến hiện có.
+B. Các hệ thống AI đôi khi có thể đưa ra các quyết định rất khó để giải thích một cách rõ ràng.
+C. AI loại bỏ hoàn toàn sự cần thiết của các quy định về bảo mật quyền riêng tư dữ liệu.
+D. AI thay thế hoàn toàn cơ hội việc làm của các lập trình viên trong hầu hết các lĩnh vực.
+________________________________________
+How is GitHub Copilot Individual billed?
+A. Monthly as a subscription
+B. Annually as a subscription
+C. Monthly, as a metered service based on actual consumption
+D. Free (not billed) for all open source projects
+->A,B
+=> GitHub Copilot Individual được tính phí như thế nào?
+A. Đăng ký trả phí theo chu kỳ hàng tháng
+B. Đăng ký trả phí theo chu kỳ hàng năm
+C. Trả phí hàng tháng dưới dạng dịch vụ đo lường dựa trên mức tiêu thụ thực tế
+D. Miễn phí (không tính phí) cho tất cả các dự án mã nguồn mở
+________________________________________
+How can you get multiple suggestions from GitHub Copilot?
+A. By asking for multiple suggestions using comments in your code
+B. By opening the completions panel in your editor
+C. By using the inline chat functionality with the command /multiple
+D. By using @workspace in the chat window
+->B
+=> Làm thế nào để bạn có được nhiều gợi ý từ GitHub Copilot?
+A. Bằng cách yêu cầu nhiều gợi ý bằng cách viết các dòng bình luận (comments) trong code.
+B. Bằng cách mở bảng điều khiển hoàn thiện mã nguồn (completions panel) trong trình biên tập của bạn.
+C. Bằng cách sử dụng chức năng inline chat với lệnh gạch chéo /multiple.
+D. Bằng cách sử dụng tác tử @workspace trong cửa sổ trò chuyện.
+________________________________________
+Which of the following GitHub Copilot Business related activities can be tracked using the organization audit logs?
+A. Accepted chat suggestions
+B. Code suggestions made by GitHub Copilot
+C. Changes to content exclusion settings
+D. Suggestions blocked by duplication detection filtering
+->C
+=> Những hoạt động nào liên quan đến GitHub Copilot Business sau đây có thể được theo dõi bằng nhật ký kiểm tra tổ chức (organization audit logs)?
+A. Các gợi ý chat đã được người dùng chấp nhận
+B. Các gợi ý code được tạo ra bởi GitHub Copilot
+C. Các thay đổi đối với cài đặt loại trừ nội dung (content exclusion)
+D. Các gợi ý bị chặn bởi bộ lọc phát hiện trùng lặp mã nguồn
+________________________________________
+How can GitHub Copilot assist developers during the requirements analysis phase of the Software Development Life Cycle (SDLC)?
+A. By automatically generating detailed requirements documents.
+B. By providing templates and code snippets that help in documenting requirements.
+C. By identifying and fixing potential requirement conflicts when using /help.
+D. By managing stakeholder communication and meetings.
+->B
+=> GitHub Copilot có thể hỗ trợ các nhà phát triển như thế nào trong giai đoạn phân tích yêu cầu của Vòng đời phát triển phần mềm (SDLC)?
+A. Bằng cách tự động tạo ra tài liệu yêu cầu chi tiết.
+B. Bằng cách cung cấp các biểu mẫu mẫu (templates) và các đoạn mã hỗ trợ việc làm tài liệu yêu cầu.
+C. Bằng cách xác định và khắc phục các xung đột yêu cầu tiềm ẩn khi sử dụng lệnh /help.
+D. Bằng cách quản lý các cuộc họp và giao tiếp với bên liên quan.
+________________________________________
+What is the primary role of the '/optimize' slash command in Visual Studio?
+A. Translates code into a more performant language.
+B. Automatically formats the code according to the selected style guide.
+C. Summarizes your documentation into more maintainable and readable formats.
+D. Enhances the performance of the selected code by analyzing its runtime complexity.
+->D
+=> Vai trò chính của lệnh gạch chéo '/optimize' trong Visual Studio là gì?
+A. Dịch mã nguồn hiện tại sang một ngôn ngữ khác có hiệu năng cao hơn.
+B. Tự động định dạng lại code theo quy chuẩn (style guide) đã được chọn.
+C. Tóm tắt tài liệu hướng dẫn của bạn thành các định dạng dễ đọc và dễ bảo trì hơn.
+D. Nâng cao hiệu suất của đoạn code được chọn bằng cách phân tích độ phức tạp thời gian chạy của nó.
+________________________________________
+A company is currently storing code in Bitbucket and would like to use GitHub Copilot. Which GitHub Copilot plan will be most appropriate if they want to integrate with an Identity Provider (e.g. Okta)?
+A. GitHub Copilot Business for non-GHE customers
+B. GitHub Copilot Individual
+C. GitHub Copilot Enterprise
+D. GitHub Copilot Teams
+->C
+=> Một công ty hiện đang lưu trữ code trên Bitbucket và muốn sử dụng GitHub Copilot. Gói GitHub Copilot nào sẽ phù hợp nhất nếu họ muốn tích hợp với một Nhà cung cấp danh tính bên thứ ba (ví dụ: Okta)?
+A. Gói GitHub Copilot Business dành cho khách hàng không dùng GHE
+B. Gói GitHub Copilot cá nhân (Individual)
+C. Gói GitHub Copilot Enterprise (Doanh nghiệp lớn)
+D. Gói GitHub Copilot Teams
+________________________________________
+Which statement best describes the impact of GitHub Copilot on the software development process?
+A. It decreases software vulnerabilities from third party dependencies.
+B. It reduces developer overhead by automating testing workflows.
+C. It increases productivity by automating repetitive coding tasks.
+D. It replaces the need for developers in the software development process.
+->C
+=> Khẳng định nào mô tả chính xác nhất tác động của GitHub Copilot đối với quy trình phát triển phần mềm?
+A. Nó làm giảm các lỗ hổng phần mềm đến từ các thành phần phụ thuộc của bên thứ ba.
+B. Nó làm giảm áp lực công việc của lập trình viên bằng cách tự động hóa toàn bộ quy trình kiểm thử.
+C. Nó làm tăng năng suất lao động bằng cách tự động hóa các tác vụ viết code có tính chất lặp đi lặp lại.
+D. Nó thay thế hoàn toàn sự cần thiết của lập trình viên trong quy trình phát triển phần mềm.
+________________________________________
+How long does it take content exclusion to add or be updated?
+A. Up to 30 minutes
+B. 45-60 minutes
+C. 60-90 minutes
+D. 24 hours
+->A
+=> Mất bao lâu để cấu hình loại trừ nội dung (content exclusion) được thêm mới hoặc cập nhật có hiệu lực?
+A. Lên đến 30 phút
+B. Từ 45-60 phút
+C. Từ 60-90 phút
+D. Cần 24 giờ
+________________________________________
+How does GitHub Copilot Chat help in understanding the existing codebase?
+A. By running code linters and formatters.
+B. By providing visual diagrams of the code structure.
+C. By answering questions about the code and generating explanations.
+D. By automatically refactoring code to improve readabilit
+->C
+=> GitHub Copilot Chat hỗ trợ như thế nào trong việc hiểu cơ sở mã nguồn hiện tại?
+A. Bằng cách chạy các công cụ kiểm tra cú pháp (linters) và định dạng code.
+B. Bằng cách cung cấp các sơ đồ trực quan minh họa cấu trúc của code.
+C. Bằng cách trả lời các câu hỏi về mã nguồn và tạo ra các lời giải thích tương ứng.
+D. Bằng cách tự động refactor code để cải thiện khả năng đọc.
+________________________________________
+What practices enhance the quality of suggestions provided by GitHub Copilot?
+A. Clearly defining the problem or task
+B. Including personal information in the code comments
+C. Using meaningful variable names
+D. Providing examples of desired output
+E. Use a .gitignore file to exclude irrelevant files
+->A,C,D
+=> Những thực hành nào giúp nâng cao chất lượng các gợi ý do GitHub Copilot cung cấp?
+A. Xác định một cách rõ ràng vấn đề hoặc tác vụ cần xử lý.
+B. Đưa thông tin cá nhân vào bên trong các bình luận bình luận mã nguồn.
+C. Sử dụng các tên biến có ý nghĩa tường minh.
+D. Cung cấp các ví dụ cụ thể về kết quả đầu ra mong muốn.
+E. Sử dụng tệp .gitignore để loại bỏ các tệp không liên quan.
+________________________________________
+How does the /tests slash command assist developers?
+A. Constructs detailed test documentation.
+B. Creates unit tests for the selected code.
+C. Integrates with external testing frameworks.
+D. Executes test cases to find issues with the code.
+->B
+=> Lệnh gạch chéo /tests hỗ trợ các nhà phát triển như thế nào?
+A. Xây dựng các tài liệu hướng dẫn kiểm thử chi tiết.
+B. Tạo các bài kiểm thử đơn vị (unit tests) cho đoạn mã được chọn.
+C. Tích hợp trực tiếp với các khung kiểm thử (testing frameworks) bên ngoài.
+D. Thực thi các trường hợp kiểm thử để tìm ra lỗi trong đoạn mã.
+________________________________________
+How does GitHub Copilot Chat utilize its training data and external sources?
+A. It primarily relies on the model's training data to generate responses.
+B. It primarily uses search results from Bing to generate responses.
+C. It combines its training data set, code in user repositories, and external sources like Bing to generate responses.
+D. It uses user-provided documentation and exclusively to generate responses.
+->C
+=> GitHub Copilot Chat sử dụng dữ liệu huấn luyện và các nguồn bên ngoài như thế nào?
+A. Nó chủ yếu dựa vào dữ liệu huấn luyện vốn có của mô hình để tạo ra phản hồi.
+B. Nó chủ yếu sử dụng các kết quả tìm kiếm từ công cụ Bing để tạo ra phản hồi.
+C. Nó kết hợp giữa tập dữ liệu huấn luyện, mã nguồn trong kho lưu trữ của người dùng và các nguồn bên ngoài như Bing để tạo câu trả lời.
+D. Nó chỉ sử dụng duy nhất các tài liệu do người dùng cung cấp để tạo phản hồi.
+________________________________________
+How can the concept of fairness be integrated into operating an AI tool?
+A. Focusing on accessibility will ensure fairness.
+B. Focusing on collecting large datasets for training will ensure fairness.
+C. Regularly monitoring the AI tool's performance will ensure fairness in its outputs.
+D. Training AI data and algorithms to be free from biases will ensure fairness.
+->D
+=> Làm thế nào để khái niệm về sự công bằng (fairness) có thể được tích hợp vào việc vận hành một công cụ AI?
+A. Tập trung vào khả năng tiếp cận (accessibility) sẽ đảm bảo sự công bằng.
+B. Tập trung vào việc thu thập các tập dữ liệu lớn để huấn luyện sẽ đảm bảo sự công bằng.
+C. Giám sát thường xuyên hiệu suất của công cụ AI sẽ đảm bảo tính công bằng trong các kết quả đầu ra.
+D. Huấn luyện dữ liệu AI và tinh chỉnh các thuật toán để không bị ảnh hưởng bởi định kiến sẽ đảm bảo tính công bằng.
+________________________________________
+Which of the following best practices helps ensure GitHub Copilot generates high-quality code?
+A. Use vague function names and avoid comments
+B. Rely entirely on suggestions without reviewing them
+C. Prompt Copilot with specific goals and expected outcomes
+D. Avoid importing libraries to reduce confusion
+->C
+=> Thực hành tốt nhất nào sau đây giúp đảm bảo GitHub Copilot tạo ra mã nguồn chất lượng cao?
+A. Sử dụng các tên hàm mơ hồ và tránh viết các câu bình luận (comments).
+B. Phụ thuộc hoàn toàn vào các gợi ý mà không cần duyệt lại chúng.
+C. Cung cấp câu lệnh cho Copilot với các mục tiêu cụ thể và kết quả mong đợi rõ ràng.
+D. Tránh việc import các thư viện để giảm bớt sự nhầm lẫn cho AI.
+________________________________________
+An independent contractor develops applications for a variety of different customers. Assuming no contractual restrictions, which GitHub Copilot plan is appropriate?
+A. GitHub Copilot individual
+B. GitHub Copilot Business
+C. GitHub Copilot Business for non-GHE Customers
+D. GitHub Copilot Enterprise
+->A
+=> Một nhà thầu độc lập phát triển ứng dụng cho nhiều khách hàng khác nhau. Giả định không có giới hạn ràng buộc nào về mặt hợp đồng, gói GitHub Copilot nào là phù hợp?
+A. Gói GitHub Copilot cá nhân (Individual)
+B. Gói GitHub Copilot Business
+C. Gói GitHub Copilot Business dành cho khách hàng không dùng GHE
+D. Gói GitHub Copilot Enterprise
+________________________________________
+What should developers consider when relying on GitHub Copilot for generating code that involves statistical analysis?
+A. GitHub Copilot can independently verify the statistical significance of results.
+B. GitHub Copilot's suggestions are based on statistical trends may not always apply accurately to specific datasets.
+C. GitHub Copilot will automatically correct any statistical errors found in the user's initial code.
+D. GitHub Copilot can design new statistical methods that have not been previously documented.
+->B
+=> Các lập trình viên nên cân nhắc điều gì khi dựa vào GitHub Copilot để tạo code liên quan đến phân tích thống kê?
+A. GitHub Copilot có thể tự mình độc lập xác minh ý nghĩa thống kê của các kết quả đầu ra.
+B. Các gợi ý của GitHub Copilot dựa trên các xu hướng mang tính thống kê chung, do đó có thể không phải lúc nào cũng áp dụng chính xác cho các tập dữ liệu cụ thể của bạn.
+C. GitHub Copilot sẽ tự động phát hiện và sửa bất kỳ lỗi thống kê nào tìm thấy trong mã ban đầu của người dùng.
+D. GitHub Copilot có thể tự thiết kế ra các phương pháp thống kê hoàn toàn mới chưa từng được ghi nhận trước đây.
+________________________________________
+What configuration needs to be set to get help from Microsoft and GitHub protecting against license issues?
+A. Suggestions matching public code to 'blocked'
+B. Enforce blocking of MIT or GPL licensed code
+C. You need to check code suggestions yourself before accepting
+D. Enabled GitHub Copilot license checking
+->A
+=> Cấu hình nào cần được thiết lập để nhận hỗ trợ từ Microsoft và GitHub nhằm bảo vệ chống lại các vấn đề vi phạm về mặt giấy phép (license)?
+A. Thiết lập cấu hình mục các gợi ý khớp với mã nguồn công khai thành 'blocked' (bị chặn).
+B. Bắt buộc chặn tất cả các mã nguồn có giấy phép loại MIT hoặc GPL.
+C. Bạn cần tự mình kiểm tra các gợi ý code kỹ lưỡng trước khi chấp nhận.
+D. Bật tính năng kiểm tra giấy phép mặc định của GitHub Copilot.
+________________________________________
+Which of the following describes role prompting?
+A. Describing in your prompt what your role is to get a better suggestion
+B. Tell GitHub Copilot in what tone of voice it should respond
+C. Prompt GitHub Copilot to explain what was the role of a suggestion
+D. Giving GitHub Copilot multiple examples of the form of the data you want to use
+->A
+=> Điều nào sau đây mô tả kỹ thuật đóng vai (role prompting)?
+A. Mô tả rõ trong câu lệnh vai trò (role) của bạn hoặc của AI là gì để nhận được một gợi ý phù hợp và chất lượng hơn.
+B. Chỉ định cho GitHub Copilot biết nó nên phản hồi bằng giọng điệu (tone of voice) như thế nào.
+C. Yêu cầu GitHub Copilot giải thích rõ vai trò hoặc mục đích của một gợi ý được đưa ra là gì.
+D. Cung cấp cho GitHub Copilot nhiều ví dụ về cấu trúc định dạng của dữ liệu mà bạn muốn sử dụng.
+________________________________________
+What is one way to reduce GitHub Copilot's relevance in a specific project?
+A. Use keyboard shortcuts to disable suggestions
+B. Create a .copilot-ignore file to exclude specific files or directories
+C. Delete the .gitignore file
+D. Set the repository to public
+->B
+=> Một cách để giảm sự can thiệp/gợi ý của GitHub Copilot trong một dự án cụ thể là gì?
+A. Sử dụng các phím tắt bàn phím để tắt các gợi ý đi.
+B. Tạo một tệp .copilot-ignore để loại trừ các tệp hoặc thư mục cụ thể ra khỏi tầm quét của hệ thống.
+C. Xóa bỏ hoàn toàn tệp .gitignore hiện tại của dự án.
+D. Thiết lập trạng thái của kho lưu trữ (repository) thành chế độ công khai (public).
+________________________________________
+Which of the following is correct about GitHub Copilot Knowledge Bases?
+A. All repos are indexed
+B. Indexing is static
+C. It is an Enterprise feature
+D. All file types are indexed
+->C
+=> Điều nào sau đây là đúng về Cơ sở tri thức (Knowledge Bases) của GitHub Copilot?
+A. Tất cả các kho lưu trữ (repositories) đều được tự động lập chỉ mục (indexed).
+B. Quy trình lập chỉ mục có tính chất tĩnh (static).
+C. Đây là một tính năng độc quyền dành riêng cho gói Enterprise (Doanh nghiệp lớn).
+D. Tất cả các loại định dạng file đều được lập chỉ mục.
+________________________________________
+What is a likely effect of GitHub Copilot being trained on commonly used code patterns?
+A. Suggest homogeneous solutions if provided a diverse data set.
+B. Suggest innovative coding solutions that are not yet popular.
+C. Suggest code snippets that reflect the most common practices in the training data.
+D. Suggest completely novel projects, while reducing time on a project.
+->C
+=> Tác động có khả năng xảy ra của việc GitHub Copilot được huấn luyện dựa trên các mẫu code thường dùng là gì?
+A. Đề xuất các giải pháp mang tính đồng nhất ngay cả khi được cung cấp một tập dữ liệu đa dạng.
+B. Đề xuất các giải pháp lập trình mang tính đổi mới, sáng tạo mà chưa thực sự phổ biến.
+C. Đề xuất các đoạn mã phản ánh chính xác các thực hành phổ biến nhất xuất hiện trong tập dữ liệu huấn luyện.
+= D. Đề xuất các dự án hoàn toàn mới lạ, đồng thời giúp giảm thiểu thời gian thực hiện dự án.
+________________________________________
+What is a key consideration when relying on GitHub Copilot Chat’s explanations of code?
+A. The explanations are dynamically updated based on user feedback.
+B. Reviewing and validating the generated output for accuracy and completeness.
+C. GitHub Copilot Chat uses a static database for generating explanations.
+D. The explanations are primarily derived from user-provided documentation.
+->B
+=> Lưu ý quan trọng khi dựa vào các lời giải thích về mã nguồn của GitHub Copilot Chat là gì?
+A. Các lời giải thích được cập nhật linh hoạt dựa trên các phản hồi trực tiếp từ người dùng.
+B. Cần phải chủ động xem xét và xác thực kết quả đầu ra được tạo ra để đảm bảo tính chính xác và đầy đủ.
+C. GitHub Copilot Chat sử dụng một cơ sở dữ liệu tĩnh để tạo ra các lời giải thích.
+D. Các lời giải thích chủ yếu có nguồn gốc từ các tài liệu do chính người dùng cung cấp.
+________________________________________
+What role does chat history play in GitHub Copilot’s code suggestions?
+A. Chat history is used to train the GitHub Copilot model in real-time.
+B. Chat history provides context to GitHub Copilot, improving the relevance and accuracy of its code suggestions.
+C. Chat history is stored and shared with other users to enhance collaboration.
+D. Chat history is irrelevant to GitHub Copilot and does not affect its functionality.
+->B
+=> Lịch sử trò chuyện đóng vai trò gì trong các gợi ý mã nguồn của GitHub Copilot?
+A. Lịch sử trò chuyện được sử dụng để tiến hành huấn luyện trực tiếp mô hình Copilot trong thời gian thực.
+B. Lịch sử trò chuyện đóng vai trò cung cấp ngữ cảnh, giúp cải thiện đáng kể mức độ liên quan và độ chính xác của các gợi ý code.
+C. Lịch sử trò chuyện được lưu trữ lại và chia sẻ rộng rãi với người dùng khác để tăng hiệu quả cộng tác.
+D. Lịch sử trò chuyện không có giá trị đối với GitHub Copilot và hoàn toàn không ảnh hưởng đến hoạt động của nó.
+________________________________________
+What method can be used to interact with GitHub Copilot?
+A. By using a property configured GitHub CLI
+B. By using chat capabilities in NeoVim
+C. From a watch window in an IDE debug session
+D. From a web browser at https://github.copilot.com
+->B
+=> Phương pháp nào có thể được sử dụng để tương tác với GitHub Copilot?
+A. Bằng cách sử dụng một công cụ GitHub CLI được cấu hình thuộc tính đặc biệt.
+B. Bằng cách sử dụng trực tiếp các tính năng chat được hỗ trợ trong trình biên tập mã nguồn NeoVim.
+C. Từ một cửa sổ theo dõi (watch window) trong một phiên gỡ lỗi của IDE.
+D. Từ một trình duyệt web bất kỳ truy cập vào địa chỉ https://github.copilot.com.
+________________________________________
+Which of the following prompts can be used to guide GitHub Copilot Chat in refactoring code for quality improvements? (Choose two.)
+A. "Show me how to improve the readability of this function."
+B. "Suggest ways to enhance the maintainability of this code segment."
+C. "Refactor my application meet the latest coding standards."
+D. "Predict future coding trends and update my codebase accordingly."
+->A,B
+=> Những câu lệnh (prompts) nào sau đây có thể được sử dụng để hướng dẫn GitHub Copilot Chat tối ưu cấu trúc mã nguồn nhằm cải thiện chất lượng? (Chọn hai.)
+A. "Show me how to improve the readability of this function." (Hãy chỉ cho tôi cách cải thiện khả năng đọc của hàm này.)
+B. "Suggest ways to enhance the maintainability of this code segment." (Hãy đề xuất các cách để nâng cao khả năng bảo trì của phân đoạn mã này.)
+C. "Refactor my application meet the latest coding standards." (Hãy refactor ứng dụng của tôi để đáp ứng các tiêu chuẩn lập trình mới nhất.)
+D. "Predict future coding trends and update my codebase accordingly." (Hãy dự đoán xu hướng viết mã trong tương lai và cập nhật cơ sở mã của tôi theo đó.)
+________________________________________
+What are the potential risks associated with relying heavily on code generated from GitHub Copilot? (Each correct answer represents part of the solution)
+A. GitHub Copilot may introduce security vulnerabilities by suggesting code with known exploits.
+B. GitHub Copilot may decrease developer velocity by requiring too much time in prompt engineering.
+C. GitHub Copilot's suggestions may not always reflect best practices or the latest coding standards.
+D. GitHub Copilot may increase development lead time b
+->A,C
+=> Các rủi ro tiềm ẩn khi phụ thuộc nhiều vào mã nguồn do GitHub Copilot sinh ra là gì? (Mỗi câu trả lời đúng đại diện cho một phần của giải pháp)
+A. GitHub Copilot có thể đưa vào các lỗ hổng bảo mật bằng cách gợi ý các đoạn mã chứa các hành vi khai thác lỗi đã biết.
+B. GitHub Copilot có thể làm giảm tốc độ của lập trình viên do mất quá nhiều thời gian vào việc thiết kế câu lệnh (prompt engineering).
+C. Các gợi ý của GitHub Copilot không phải lúc nào cũng phản ánh đúng các thực hành tốt nhất hoặc các tiêu chuẩn lập trình mới nhất.
+D. GitHub Copilot có thể làm tăng thời gian triển khai phát triển dự án...
+________________________________________
+Select a strategy to increase the performance of GitHub Copilot Chat
+A. Use a single GitHub Copilot Chat query to find resolutions for the collection of technical requirements
+B. Limit the number of concurrent users accessing GitHub Copilot Chat
+C. Apply prompt engineering techniques to be more specific
+D. Optimize the usage of memory-intensive operations within generated code
+->C
+=> Chọn một chiến lược để tăng hiệu suất hoạt động của GitHub Copilot Chat:
+A. Sử dụng một truy vấn duy nhất trên Copilot Chat để tìm giải pháp cho toàn bộ tập hợp các yêu cầu kỹ thuật cùng một lúc.
+B. Giới hạn số lượng người dùng đồng thời truy cập vào dịch vụ GitHub Copilot Chat.
+C. Áp dụng các kỹ thuật viết prompt (prompt engineering) để nội dung câu hỏi mang tính cụ thể và rõ ràng hơn.
+D. Tối ưu hóa việc sử dụng các hoạt động tốn bộ nhớ bên trong đoạn mã được tạo ra.
+________________________________________
+Which Microsoft ethical AI principle is aimed at ensuring AI systems treat all people equally?
+A. Privacy and Security
+B. Fairness
+= C. Reliability and Safety
+D. Inclusiveness
+->B
+=> Nguyên tắc AI đạo đức nào của Microsoft nhằm mục đích đảm bảo hệ thống AI đối xử công bằng và bình đẳng với tất cả mọi người?
+A. Quyền riêng tư và Bảo mật (Privacy and Security)
+B. Sự công bằng (Fairness)
+C. Độ tin cậy và An toàn (Reliability and Safety)
+D. Tính toàn diện/Hòa nhập (Inclusiveness)
+________________________________________
+What do you check when GitHub Copilot content exclusions are not working? (Choose two.)
+A. If the user is in an organization that has content exclusions configured.
+B. If the content exclusion settings changed in the last 30 minutes or before that.
+C. If GitHub Copilot can connect to the server selected in your user settings.
+D. If the user is part of the content exclusion team that limits the use of content exclusions.
+->A,B
+=> Bạn cần kiểm tra điều gì khi tính năng loại trừ nội dung (content exclusions) của GitHub Copilot không hoạt động? (Chọn hai.)
+A. Kiểm tra xem người dùng đó có nằm trong một tổ chức đã được thiết lập cấu hình loại trừ nội dung hay không.
+B. Kiểm tra xem các cài đặt loại trừ nội dung vừa mới được thay đổi trong vòng 30 phút qua hay đã thay đổi từ trước đó.
+C. Kiểm tra xem GitHub Copilot có thể kết nối tới máy chủ được chọn trong cài đặt người dùng hay không.
+D. Kiểm tra xem người dùng có phải là một phần của nhóm loại trừ nội dung chịu trách nhiệm giới hạn quyền sử dụng hay không.
+________________________________________
+How does GitHub Copilot suggest code optimizations for improved performance?
+A. By analyzing the codebase and suggesting more efficient algorithms or data structures.
+B. By automatically rewriting the codebase to use more efficient code.
+C. By enforcing strict coding standards that ensure optimal performance.
+D. By providing detailed reports on the performance of the codebase.
+->A
+=> GitHub Copilot gợi ý tối ưu hóa code để nâng cao hiệu suất bằng cách nào?
+A. Bằng cách phân tích cơ sở mã nguồn hiện tại và đề xuất các thuật toán hoặc cấu trúc dữ liệu hiệu quả hơn.
+B. Bằng cách tự động viết lại toàn bộ cơ sở mã nguồn để áp dụng các đoạn mã hiệu quả hơn.
+C. Bằng cách thực thi nghiêm ngặt các tiêu chuẩn mã hóa nhằm đảm bảo hiệu suất tối ưu nhất.
+D. Bằng cách cung cấp các báo cáo chi tiết liên quan đến hiệu suất của cơ sở mã nguồn.
+________________________________________
+What is GitHub Copilot?
+A. GitHub Copilot is an AI pair programmer that you can use to get code suggestions.
+B. GitHub Copilot is OpenAI Codex, a new AI system created by OpenAI.
+C. GitHub Copilot is a JavaScript public repository and is one of the best supported languages.
+D. GitHub Copilot is a code review tool that automatically checks for bugs.
+->A
+=> GitHub Copilot là gì?
+A. GitHub Copilot là một công cụ lập trình cặp sử dụng AI (AI pair programmer) mà bạn có thể dùng để nhận các gợi ý code.
+B. GitHub Copilot chính là OpenAI Codex, một hệ thống AI mới được phát triển bởi OpenAI.
+C. GitHub Copilot là một kho lưu trữ công khai JavaScript và là một trong những ngôn ngữ được hỗ trợ tốt nhất.
+D. GitHub Copilot là một công cụ duyệt mã (code review) hỗ trợ tự động tìm kiếm lỗi.
+________________________________________
+What are the supported integrated development environment extensions for GitHub Copilot?
+A. Visual Studio Code and Visual Studio.
+B. GitHub.com, Visual Studio Code, Visual Studio, Neovim, and JetBrains.
+C. Visual Studio Code, Visual Studio, Neovim, and JetBrains.
+D. Only Visual Studio Code.
+->C
+=> Các tiện ích mở rộng môi trường phát triển tích hợp (IDE) được hỗ trợ chính thức cho GitHub Copilot bao gồm những gì?
+A. Chỉ hỗ trợ cho Visual Studio Code và Visual Studio.
+B. Hỗ trợ cho GitHub.com, Visual Studio Code, Visual Studio, Neovim, và các IDE của JetBrains.
+C. Hỗ trợ cho các IDE: Visual Studio Code, Visual Studio, Neovim, và JetBrains.
+D. Duy nhất chỉ hỗ trợ trên nền tảng Visual Studio Code.
+________________________________________
+What is the best way to provide context to GitHub Copilot for better code suggestions?
+A. By keeping all files closed in the editor.
+C. By using complex function names.
+D. By providing meaningful function names, specific function comments, and having related files open in the editor.
+D. By writing code without any comments or documentation.
+->C
+=> Cách tốt nhất để cung cấp ngữ cảnh cho GitHub Copilot nhằm nhận được gợi ý code tốt hơn là gì?
+A. Bằng cách đóng tất cả các tệp hiện có trong trình biên tập mã nguồn.
+B. Bằng cách sử dụng các tên hàm có cấu trúc phức tạp.
+C. Bằng cách đặt tên hàm có ý nghĩa rõ ràng, viết các lời bình luận mô tả chức năng cụ thể và giữ cho các tệp liên quan luôn mở trong trình biên tập.
+D. Bằng cách viết mã nguồn trống mà không có bất kỳ bình luận hay tài liệu hướng dẫn nào kèm theo.
+________________________________________
+How can a developer optimize their experience when interacting with GitHub Copilot via chat?
+A. By being vague about the inputs, outputs, APIs, or frameworks they want to use.
+B. By using chat participants, slash commands, chat variables, and being specific in your prompts.
+C. By asking Copilot to perform large tasks at once.
+D. By avoiding the use of code snippets in prompts.
+->B
+=> Làm thế nào một lập trình viên có thể tối ưu hóa trải nghiệm của họ khi tương tác với GitHub Copilot qua cửa sổ chat?
+A. Bằng cách đưa ra các thông tin mơ hồ về dữ liệu đầu vào, đầu ra, các thư viện API hoặc các framework mà họ muốn sử dụng.
+B. Bằng cách sử dụng linh hoạt các thành phần tham gia chat (chat participants), các lệnh gạch chéo (slash commands), các biến chat (chat variables) và viết prompt thật cụ thể.
+C. Bằng cách yêu cầu Copilot thực hiện các tác vụ có quy mô lớn cùng một lúc.
+D. Bằng cách tránh đưa các đoạn mã nguồn (code snippets) vào trong nội dung prompt.
+________________________________________
+What is the purpose of code refactoring?
+A. To alter the external behaviour or functionality of the code.
+B. To improve the internal structure of the code without altering its external behavior or functionality.
+C. To add new features or enhancements to the code.
+D. To optimize the code for better performance.
+->B
+=> Mục đích của việc tối ưu cấu trúc mã nguồn (code refactoring) là gì?
+A. Để thay đổi hoàn toàn hành vi bên ngoài hoặc chức năng cốt lõi của đoạn mã nguồn.
+B. Để cải thiện cấu trúc bên trong của đoạn mã mà hoàn toàn không làm thay đổi hành vi bên ngoài hoặc chức năng vốn có của nó.
+C. Để thêm các tính năng mới hoặc các cải tiến chức năng vào mã nguồn.
+D. Để tối ưu hóa mã nguồn nhằm đạt được hiệu suất hoạt động tốt hơn.
+________________________________________
+What is the primary purpose of project documentation in software development?
+A. To provide a detailed codebase for developers to use.
+B. To generate a high-level overview for the end-users of the software.
+C. To provide essential information for understanding the project's scope and purpose.
+D. To create a timeline of the project's development history.
+->C
+=> Mục đích chính của tài liệu dự án (project documentation) trong phát triển phần mềm là gì?
+A. Để cung cấp một cơ sở mã nguồn chi tiết cho các lập trình viên sử dụng trực tiếp.
+B. Để tạo ra một cái nhìn tổng quan ở mức độ cao dành cho người dùng cuối (end-users) của phần mềm.
+C. Để cung cấp các thông tin thiết yếu giúp hiểu rõ phạm vi (scope) và mục tiêu cốt lõi của dự án.
+D. Để tạo ra một mốc thời gian chi tiết ghi lại lịch sử phát triển của dự án.
+________________________________________
+What is the purpose of generating inline code documentation in software development?
+A. To make the code more complex and challenging for other developers.
+B. To create a more readable and maintainable codebase that's easier for other developers to understand and work with.
+C. To increase the size of the codebase.
+D. To showcase the developer's coding skills.
+->B
+=> Mục đích của việc tạo tài liệu mã nguồn nội tuyến (inline code documentation/comments) trong phát triển phần mềm là gì?
+A. Để làm cho mã nguồn trở nên phức tạp và mang tính thách thức hơn đối với các lập trình viên khác khi tiếp cận.
+B. Để tạo ra một cơ sở mã nguồn dễ đọc, dễ bảo trì hơn, giúp các lập trình viên khác dễ dàng thấu hiểu và làm việc cùng.
+C. Để gia tăng kích thước dung lượng và số dòng của cơ sở mã nguồn.
+D. Để phô diễn các kỹ năng viết code chuyên nghiệp của cá nhân lập trình viên.
+________________________________________
+What types of code conversions can be completed using GitHub Copilot?
+A. Convert an entire code file, a function, or a code snippet to an image.
+B. Convert an entire code file, a function, or a code snippet to another programming language.
+C. Convert a programming language to a human language.
+D. Convert compiled code back to source code.
+->B
+=> Những loại chuyển đổi mã nguồn nào có thể được hoàn thành bằng cách sử dụng GitHub Copilot?
+A. Chuyển đổi toàn bộ một tệp mã, một hàm hoặc một đoạn mã thành một định dạng hình ảnh.
+B. Chuyển đổi toàn bộ một tệp mã, một hàm hoặc một đoạn mã nguồn sang một ngôn ngữ lập trình khác.
+C. Chuyển đổi một ngôn ngữ lập trình thành một ngôn ngữ nói tự nhiên của con người.
+D. Chuyển đổi mã đã được biên dịch (compiled code) ngược trở lại thành mã nguồn ban đầu (source code).
+________________________________________
+After you enforced your GitHub Copilot for Business policy, wheredo you first navigate in order to enable Copilot for Business for all current andfuture users?
+A. Policies
+B. Your organizations in your profile dropdown menu
+C. Settings in your profile dropdown menu
+D. Selected teams/users
+->B
+=> Sau khi bạn thực thi chính sách GitHub Copilot cho Business của mình, trước tiên bạn cần điều hướng đến đâu để bật Copilot cho Business cho tất cả người dùng hiện tại và tương lai?
+A. Mục Chính sách (Policies)
+B. Mục "Your organizations" (Các tổ chức của bạn) nằm trong menu thả xuống ở hồ sơ cá nhân
+C. Mục Cài đặt (Settings) nằm trong menu thả xuống ở hồ sơ cá nhân
+D. Mục Các nhóm/người dùng được chọn (Selected teams/users)
+________________________________________
+How can GitHub Copilot Chat assist in improving the modularity of a class?
+A. By suggesting potential refactoring updates based on the context of your codebase.
+B. By providing a detailed analysis of the class's dependencies.
+C. By automatically rewriting the entire class.
+D. By generating unit tests for each method in the class.
+->A
+=> GitHub Copilot Chat có thể hỗ trợ như thế nào trong việc cải thiện tính mô-đun (modularity) của một lớp (class)?
+A. Bằng cách đề xuất các cập nhật refactor tiềm năng dựa trên ngữ cảnh thực tế của cơ sở mã nguồn của bạn.
+B. Bằng cách cung cấp một bản phân tích chi tiết liên quan đến các thành phần phụ thuộc (dependencies) của lớp đó.
+C. Bằng cách tự động viết lại hoàn toàn cấu trúc của toàn bộ lớp.
+D. Bằng cách tạo ra các bài kiểm thử đơn vị cho từng phương thức xuất hiện bên trong lớp đó.
+`;
+
+    const englishQuestions = [];
+    const vietnameseQuestions = [];
+
+    function parseQuestions(text) {
+      const blocks = text
+        .split(/\n\s*\n?________________________________________\s*\n?/)
+        .map((block) => block.trim())
+        .filter(Boolean);
+
+      const englishQuestionPattern = /^(What|How|When|Which|In what|Are there|A team|GitHub|What types|Why|Where|Can|How can|Identify|How do|What role|What are|What is|What percentage|Which of these|What does|In what way|If you|After you|Select|What do|Which statement|What should|When can|What content|What are the supported|What is the|What is one|What are the potential|Where is the|What kind of|What are two|What is the purpose|What is the main purpose|What is the correct way|How long does|An independent contractor|Which principle|How can|How does|What configuration|What limitation|What method|What practices|What is the best way|What types of|What is the benefit|What is a key consideration|What should|Which of the following|How can a developer|What is the process behind|What GitHub Copilot|What role does|What are slash commands|What do you check|What are the benefits|What functionality|What are the two ways|How can GitHub Copilot Chat|How does GitHub Copilot Chat|How can GitHub Copilot|How does GitHub Copilot|Why might a Generative|What are the supported|What is the primary role|Which Microsoft|Which statement|Which Copilot|What is one way|Which of these|What is the Benefit|Which GitHub Copilot|How is GitHub Copilot|What types of prompts|What kind of insights|What is zero-shot|How can the concept)/i;
+
+      function parseSection(lines, isEnglish, answerLetters = []) {
+        let question = '';
+        const options = [];
+        let parsedAnswerLetters = [];
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          const normalized = trimmed.replace(/^=>\s*/, '');
+
+          if (!question && isEnglish) {
+            if (englishQuestionPattern.test(normalized)) {
+              question = normalized;
+              continue;
+            }
+          } else if (!question && !normalized.startsWith('->') && !/^[A-E]\./.test(normalized)) {
+            question = normalized;
+            continue;
+          }
+
+          if (/^[A-E]\./.test(normalized)) {
+            options.push(normalized.replace(/^[A-E]\./, '').trim());
+            continue;
+          }
+
+          if (normalized.startsWith('->')) {
+            parsedAnswerLetters = normalized.replace(/^->\s*/, '').split(',').map((item) => item.trim()).filter(Boolean);
+          }
+        }
+
+        const resolvedAnswerLetters = parsedAnswerLetters.length ? parsedAnswerLetters : answerLetters;
+        const answer = resolvedAnswerLetters.length
+          ? resolvedAnswerLetters.map((letter) => {
+              const indexInOptions = letter.charCodeAt(0) - 65;
+              return options[indexInOptions] ? `${letter}. ${options[indexInOptions]}` : letter;
+            }).join('; ')
+          : 'No answer provided';
+
+        return { question, options, answer, answerLetters: resolvedAnswerLetters };
+      }
+
+      const parsedQuestions = blocks.map((block, index) => {
+        const lines = block.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+        const separatorIndex = lines.findIndex((line) => line.startsWith('=>'));
+        const englishLines = separatorIndex === -1 ? lines : lines.slice(0, separatorIndex);
+        const vietnameseQuestionLine = separatorIndex === -1 ? '' : lines[separatorIndex].replace(/^=>\s*/, '').trim();
+        const vietnameseLines = separatorIndex === -1 ? [] : [vietnameseQuestionLine, ...lines.slice(separatorIndex + 1)].filter(Boolean);
+
+        const englishSection = parseSection(englishLines, true);
+        const vietnameseSection = parseSection(vietnameseLines, false, englishSection.answerLetters);
+
+        const item = {
+          question: englishSection.question || `Question ${index + 1}`,
+          options: englishSection.options,
+          answer: englishSection.answer,
+          answerLetters: englishSection.answerLetters,
+          vietnameseQuestion: vietnameseSection.question,
+          vietnameseOptions: vietnameseSection.options,
+          vietnameseAnswer: vietnameseSection.answer,
+          vietnameseAnswerLetters: vietnameseSection.answerLetters
+        };
+
+        englishQuestions.push({
+          question: item.question,
+          options: item.options,
+          answer: item.answer,
+          answerLetters: item.answerLetters
+        });
+
+        vietnameseQuestions.push({
+          question: item.vietnameseQuestion,
+          options: item.vietnameseOptions,
+          answer: item.vietnameseAnswer,
+          answerLetters: item.vietnameseAnswerLetters
+        });
+
+        return item;
+      }).filter((item) => item.question && item.question.length > 5);
+
+      return parsedQuestions;
+    }
+
+    const allQuestions = parseQuestions(rawContent);
+    window.__allQuestions = allQuestions;
+    let filteredQuestions = [...allQuestions];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderQuestions() {
+      if (!filteredQuestions.length) {
+        questionsBox.innerHTML = '<div class="empty">Không tìm thấy câu hỏi phù hợp.</div>';
+        stats.innerHTML = '<span>0 câu hỏi</span>';
+        return;
+      }
+
+      stats.innerHTML = `
+        <span>Hiển thị ${filteredQuestions.length}/${allQuestions.length} câu hỏi</span>
+        <span>•</span>
+        <span>Gợi ý: bấm vào từng câu để xem đáp án</span>
+      `;
+
+      questionsBox.innerHTML = filteredQuestions.map((q, idx) => `
+        <article class="card">
+          <div class="card-head">
+            <span class="badge">Câu ${idx + 1}</span>
+            <button class="toggle-btn" data-index="${idx}">Hiển thị đáp án</button>
+          </div>
+          <h3>${escapeHtml(q.question)}</h3>
+          <ul class="options">
+            ${q.options.map((opt, index) => `<li><strong>${String.fromCharCode(65 + index)}.</strong> ${escapeHtml(opt)}</li>`).join('')}
+          </ul>
+          <div class="answer-box hidden" id="answer-${idx}">
+            <p><strong>Đáp án (EN):</strong> ${escapeHtml(q.answer || 'Chưa có đáp án')}</p>
+            ${q.vietnameseQuestion ? `<p><strong>Câu hỏi (VI):</strong> ${escapeHtml(q.vietnameseQuestion)}</p>` : ''}
+            ${q.vietnameseOptions.length ? `<ul class="options"><li><strong>Phương án (VI):</strong></li>${q.vietnameseOptions.map((opt, index) => `<li><strong>${String.fromCharCode(65 + index)}.</strong> ${escapeHtml(opt)}</li>`).join('')}</ul>` : ''}
+            ${q.vietnameseAnswer ? `<p><strong>Đáp án đúng (VI):</strong> ${escapeHtml(q.vietnameseAnswer)}</p>` : ''}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function toggleAnswer(index) {
+      const box = document.getElementById(`answer-${index}`);
+      if (!box) return;
+      const btn = document.querySelector(`.toggle-btn[data-index="${index}"]`);
+      const isHidden = box.classList.contains('hidden');
+      box.classList.toggle('hidden', !isHidden);
+      btn.textContent = isHidden ? 'Ẩn đáp án' : 'Hiển thị đáp án';
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      const term = e.target.value.trim().toLowerCase();
+      filteredQuestions = allQuestions.filter((q) => {
+        const haystack = [
+          q.question,
+          q.answer,
+          q.vietnameseQuestion,
+          q.vietnameseAnswer,
+          ...(q.options || []),
+          ...(q.vietnameseOptions || [])
+        ].join(' ').toLowerCase();
+        return haystack.includes(term);
+      });
+      renderQuestions();
+    });
+
+    showAllBtn.addEventListener('click', () => {
+      document.querySelectorAll('.answer-box').forEach((box) => box.classList.remove('hidden'));
+      document.querySelectorAll('.toggle-btn').forEach((btn) => btn.textContent = 'Ẩn đáp án');
+    });
+
+    hideAllBtn.addEventListener('click', () => {
+      document.querySelectorAll('.answer-box').forEach((box) => box.classList.add('hidden'));
+      document.querySelectorAll('.toggle-btn').forEach((btn) => btn.textContent = 'Hiển thị đáp án');
+    });
+
+    questionsBox.addEventListener('click', (e) => {
+      const btn = e.target.closest('.toggle-btn');
+      if (!btn) return;
+      const index = Number(btn.getAttribute('data-index'));
+      toggleAnswer(index);
+    });
+
+    renderQuestions();
+  </script>
+</body>
+</html>
